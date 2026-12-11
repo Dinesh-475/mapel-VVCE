@@ -1,3 +1,217 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Guardian portal | DyslexiAide</title><link rel="stylesheet" href="/@shared/styles/portal.css"><style>:root{font-family:ui-rounded,"Trebuchet MS",system-ui,sans-serif;color:#384354;background:#fff8f0}h1,h2{color:#72503c}.card{border:1px solid #f1e3d7;box-shadow:0 10px 30px #80573510}.record{border-left-color:#d39a65}.disclaimer{background:#fff1dc;border-color:#efd0a5;color:#68451f}button{background:#b8794b}</style></head><body><main><header><a class="brand" href="/home">DyslexiAide · Family</a><nav><a href="/login">Sign in</a><a href="/home">Learning home</a></nav></header><section class="card"><h1>Learning together</h1><p>A calm place to follow practice, check-ins, and small steps forward.</p><p class="disclaimer">This platform supports screening and learning. It does not replace a clinical diagnosis.</p><div id="status" class="status">Loading family view…</div></section><section class="card"><h2>Linked learner</h2><div id="students"></div></section><script>
-async function api(url,opts={}){const r=await fetch(url,{...opts,headers:{'Content-Type':'application/json',...(opts.headers||{})}});const d=await r.json();if(!r.ok)throw Error(d.error||'Request failed');return d}const el=(tag,text,cls)=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n};async function load(){const status=document.querySelector('#status'),list=document.querySelector('#students');try{await api('/api/auth/me');const d=await api('/api/guardian/students');status.textContent=`You’re here for ${d.students.length} learner${d.students.length===1?'':'s'}.`;list.replaceChildren();if(!d.students.length){list.textContent='No learner has joined with your invitation yet.';return}d.students.forEach(s=>{const box=document.createElement('article');box.className='record';box.append(el('h2',s.name));if(!s.consent){const consentPrompt=el('p','Guardian permission is needed before screening data can be collected.');box.append(consentPrompt);const consentButton=el('button','Give screening consent');consentButton.onclick=async()=>{try{await api(`/api/guardian/students/${s.id}/consent`,{method:'POST'});load()}catch(e){alert(e.message)}};box.append(consentButton)}const accessTitle=el('h3','Doctor access');box.append(accessTitle);if(!s.pendingDoctors.length)box.append(el('p','No doctor access requests are waiting.'));s.pendingDoctors.forEach(d=>{const row=document.createElement('div');row.className='task';row.append(el('span',`${d.name} (${d.email}) is requesting access.`));const approve=el('button','Approve');approve.onclick=async()=>{try{await api(`/api/guardian/students/${s.id}/doctors/${d.id}/approve`,{method:'POST'});load()}catch(e){alert(e.message)}};row.append(approve);box.append(row)});const doctorForm=document.createElement('form');doctorForm.innerHTML='<label>Invite a doctor by email</label><input name="doctorEmail" type="email" required placeholder="doctor@example.com"><button>Make access code</button><p class="status" aria-live="polite"></p>';doctorForm.onsubmit=async e=>{e.preventDefault();const output=doctorForm.querySelector('p');try{const data=await api(`/api/guardian/students/${s.id}/doctor-invite`,{method:'POST',body:JSON.stringify({doctorEmail:new FormData(doctorForm).get('doctorEmail')})});output.textContent=`Share this code with ${data.doctorEmail}: ${data.code}`}catch(error){output.textContent=error.message}};box.append(doctorForm);box.append(el('h3','Check-ins'));if(!s.attempts.length)box.append(el('p','No check-ins yet.'));s.attempts.forEach(a=>{box.append(el('h4',`Reading check-in · ages ${a.age_band} · ${new Date(a.created_at).toLocaleDateString()}`));a.summary.domains.forEach(d=>box.append(el('p',`${d.domain}: ${d.correct} of ${d.total}`)));a.answers.forEach(x=>box.append(el('p',`${x.domain} · ${x.prompt} Your answer: ${x.selected||'—'}${x.isCorrect?' ✓':''}`)))});box.append(el('h3','Practice tasks'));if(!s.tasks.length)box.append(el('p','No tasks have been shared yet.'));s.tasks.forEach(t=>{const row=document.createElement('div');row.className='task';row.append(el('span',`${t.title}${t.detail?` — ${t.detail}`:''}${t.status==='done'?' · done':''}`));if(t.status==='open'){const b=el('button','Mark done');b.onclick=async()=>{try{await api(`/api/guardian/tasks/${t.id}/complete`,{method:'POST'});load()}catch(e){alert(e.message)}};row.append(b)}box.append(row)});box.append(el('h3','Clinician notes'));if(!s.clinicianNotes.length)box.append(el('p','No clinician notes have been shared yet.'));s.clinicianNotes.forEach(n=>box.append(el('p',`${n.clinician} · ${new Date(n.created_at).toLocaleDateString()} · ${n.note}`,'note')));box.append(el('h3','Caregiver notes'));s.notes.forEach(n=>box.append(el('p',`${new Date(n.created_at).toLocaleDateString()} · ${n.note}`,'note')));const form=document.createElement('form');form.innerHTML='<label>A note for your family record</label><textarea name="note" rows="3" maxlength="2000" required placeholder="Share an observation or encouragement"></textarea><button>Save note</button>';form.onsubmit=async e=>{e.preventDefault();try{await api(`/api/guardian/students/${s.id}/notes`,{method:'POST',body:JSON.stringify({note:new FormData(form).get('note')})});load()}catch(x){alert(x.message)}};box.append(form);list.append(box)})}catch(e){status.textContent=e.message+' ';const a=el('a','Sign in');a.href='/login';status.append(a)}}load();
-</script></main></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Guardian Portal | DyslexiAide</title>
+  <link rel="stylesheet" href="/@shared/styles/style.css">
+  <link rel="stylesheet" href="/@shared/styles/clay-design-system.css">
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body.gp-body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f5f8ff;
+      color: #1e293b;
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+    body.dyslexia-mode,
+    body.dyslexia-mode .gp-card {
+      font-family: "OpenDyslexic", "Comic Sans MS", system-ui, sans-serif !important;
+      letter-spacing: 0.04em;
+      line-height: 1.8;
+      background-color: #fdf6e3 !important;
+      color: #1e293b !important;
+    }
+    .gp-shell { max-width: 960px; margin: 0 auto; padding: clamp(1rem, 3vw, 2rem); }
+    .gp-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 1.25rem; }
+    .gp-brand { font-size: 1.3rem; font-weight: 800; color: #1e293b; text-decoration: none; }
+    .gp-nav { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+    .gp-nav a, .gp-pill-btn {
+      text-decoration: none; color: #1e293b; background: #fff;
+      border: 1px solid rgba(37, 50, 74, 0.14); padding: 0.45rem 0.95rem;
+      border-radius: 999px; font-weight: 700; font-size: 0.9rem; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 0.35rem;
+    }
+    .gp-nav a:hover, .gp-pill-btn:hover { background: #eef2ff; }
+    .gp-card {
+      background: #fff; border-radius: 24px; padding: clamp(1.1rem, 2.5vw, 1.75rem);
+      box-shadow: 0 12px 28px -8px rgba(37, 50, 74, 0.08);
+      border: 1px solid rgba(184, 162, 255, 0.25); margin-bottom: 1.25rem;
+    }
+    .gp-mascot-row {
+      display: flex; align-items: center; gap: 1rem;
+      background: linear-gradient(135deg, #eef6ff 0%, #f5f0ff 100%);
+      border-radius: 20px; padding: 1rem 1.25rem; margin-bottom: 1rem;
+    }
+    .gp-mascot-avatar { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; background: #fff; border: 2px solid rgba(76, 110, 245, 0.25); }
+    .gp-pill { display: inline-block; padding: 0.25rem 0.75rem; border-radius: 999px; font-size: 0.8rem; font-weight: 700; background: #eef2ff; color: #4c6ef5; }
+    .gp-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
+      min-height: 44px; padding: 0.55rem 1.15rem; border-radius: 14px; border: none;
+      font-size: 0.95rem; font-weight: 700; cursor: pointer; background: #4c6ef5; color: #fff;
+    }
+    .gp-btn.calm { background: #e6f7ed; color: #1c6b3a; }
+    .gp-record {
+      background: #f8faff; border-radius: 20px; padding: 1.5rem;
+      border: 1px solid #e2e8f0; border-left: 5px solid #4c6ef5; margin-bottom: 1.25rem;
+      display: flex; flex-direction: column; gap: 0.85rem;
+    }
+    .gp-record h2, .gp-record h3, .gp-record p { margin: 0; }
+    .gp-record h3 { margin-top: 0.5rem; padding-top: 0.75rem; border-top: 1px solid #e2e8f0; font-size: 1.05rem; }
+    .gp-task {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;
+      background: #fff; padding: 0.65rem 0.9rem; border-radius: 12px; border: 1px solid #e2e8f0; margin-bottom: 0.5rem;
+    }
+    .gp-note { background: #fff; padding: 0.65rem 0.9rem; border-radius: 12px; border: 1px solid #e2e8f0; margin-bottom: 0.5rem; }
+    .gp-input { width: 100%; min-height: 44px; padding: 0.5rem 0.85rem; border-radius: 12px; border: 1px solid #cbd5e1; font-size: 0.95rem; margin: 0.4rem 0 0.75rem; }
+    .gp-disclaimer { background: #f1f5f9; border-left: 4px solid #4c6ef5; padding: 0.85rem 1rem; border-radius: 10px; font-size: 0.9rem; }
+  </style>
+</head>
+<body class="gp-body">
+  <main class="gp-shell">
+    <header class="gp-header">
+      <a class="gp-brand" href="/home">DyslexiAide · Family</a>
+      <nav class="gp-nav" aria-label="Guardian navigation">
+        <button class="gp-pill-btn" id="dyslexia-toggle" type="button" aria-pressed="false">
+          <i class="ph ph-text-aa"></i> Dyslexia Mode
+        </button>
+        <a href="/home">Learning Home</a>
+        <a href="/progress">Progress</a>
+        <a href="/login">Sign In</a>
+      </nav>
+    </header>
+
+    <section class="gp-card">
+      <div class="gp-mascot-row">
+        <img class="gp-mascot-avatar" src="/@shared/assets/boy_studying.png" alt="Addi mascot">
+        <div>
+          <span class="gp-pill">Guardian Portal</span>
+          <h1 style="margin:0.3rem 0 0.2rem;font-size:1.5rem;">Learning together</h1>
+          <p style="margin:0;">A calm place to follow practice, approve screening consent, and celebrate small steps forward.</p>
+        </div>
+      </div>
+      <div class="gp-disclaimer">This platform supports screening and learning. It does not replace a clinical diagnosis.</div>
+      <p id="status" role="status" aria-live="polite" style="font-weight:700;margin:0.85rem 0 0;">Loading family view…</p>
+    </section>
+
+    <section class="gp-card">
+      <h2 style="margin-top:0;">Linked Learners</h2>
+      <div id="students"></div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      let dOn = false;
+      try { dOn = localStorage.getItem('dyslexiaMode') === 'true'; } catch (_) {}
+      document.body.classList.toggle('dyslexia-mode', dOn);
+      const dBtn = document.getElementById('dyslexia-toggle');
+      if (dBtn) {
+        dBtn.setAttribute('aria-pressed', String(dOn));
+        dBtn.addEventListener('click', () => {
+          dOn = !document.body.classList.contains('dyslexia-mode');
+          document.body.classList.toggle('dyslexia-mode', dOn);
+          dBtn.setAttribute('aria-pressed', String(dOn));
+          try { localStorage.setItem('dyslexiaMode', String(dOn)); } catch (_) {}
+        });
+      }
+    })();
+
+    async function api(url, opts = {}) {
+      const r = await fetch(url, { credentials: 'same-origin', ...opts, headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) } });
+      const d = await r.json();
+      if (!r.ok) throw Error(d.error || 'Request failed');
+      return d;
+    }
+
+    const el = (tag, text, cls) => {
+      const n = document.createElement(tag);
+      n.textContent = text;
+      if (cls) n.className = cls;
+      return n;
+    };
+
+    async function load() {
+      const status = document.querySelector('#status');
+      const list = document.querySelector('#students');
+      try {
+        await api('/api/auth/me');
+        const d = await api('/api/guardian/students');
+        status.textContent = `You’re here for ${d.students.length} learner${d.students.length === 1 ? '' : 's'}.`;
+        list.replaceChildren();
+        if (!d.students.length) {
+          list.textContent = 'No learner has joined with your invitation yet.';
+          return;
+        }
+        d.students.forEach((s) => {
+          const box = document.createElement('article');
+          box.className = 'gp-record';
+
+          const headerRow = document.createElement('div');
+          headerRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.75rem;';
+          headerRow.append(el('h2', s.name));
+          const resLink = document.createElement('a');
+          resLink.href = `/screen/result?userId=${s.id}`;
+          resLink.className = 'gp-pill-btn';
+          resLink.textContent = 'View Screening Report →';
+          headerRow.append(resLink);
+          box.append(headerRow);
+
+          if (!s.consent) {
+            box.append(el('p', 'Guardian permission is needed before screening data can be collected.'));
+            const consentButton = el('button', 'Give Screening Consent', 'gp-btn calm');
+            consentButton.onclick = async () => {
+              try { await api(`/api/guardian/students/${s.id}/consent`, { method: 'POST' }); load(); }
+              catch (e) { alert(e.message); }
+            };
+            box.append(consentButton);
+          }
+
+          box.append(el('h3', 'Practice Tasks'));
+          if (!s.tasks.length) box.append(el('p', 'No tasks have been shared yet.'));
+          s.tasks.forEach((t) => {
+            const row = document.createElement('div');
+            row.className = 'gp-task';
+            row.append(el('span', `${t.title}${t.detail ? ` — ${t.detail}` : ''}${t.status === 'done' ? ' · done ✓' : ''}`));
+            if (t.status === 'open') {
+              const b = el('button', 'Mark Done', 'gp-btn calm');
+              b.onclick = async () => {
+                try { await api(`/api/guardian/tasks/${t.id}/complete`, { method: 'POST' }); load(); }
+                catch (e) { alert(e.message); }
+              };
+              row.append(b);
+            }
+            box.append(row);
+          });
+
+          box.append(el('h3', 'Caregiver Notes'));
+          s.notes.forEach((n) => box.append(el('p', `${new Date(n.created_at).toLocaleDateString()} · ${n.note}`, 'gp-note')));
+
+          const form = document.createElement('form');
+          form.innerHTML = '<label style="font-weight:700;display:block;">Add a note for your family record</label><textarea class="gp-input" name="note" rows="3" maxlength="2000" required placeholder="Share an observation or encouragement"></textarea><button class="gp-btn" type="submit">Save Note</button>';
+          form.onsubmit = async (e) => {
+            e.preventDefault();
+            try {
+              await api(`/api/guardian/students/${s.id}/notes`, { method: 'POST', body: JSON.stringify({ note: new FormData(form).get('note') }) });
+              load();
+            } catch (x) { alert(x.message); }
+          };
+          box.append(form);
+          list.append(box);
+        });
+      } catch (e) {
+        status.textContent = `${e.message} `;
+        const a = el('a', 'Sign in');
+        a.href = '/login';
+        a.style.fontWeight = '700';
+        status.append(a);
+      }
+    }
+
+    load();
+  </script>
+</body>
+</html>

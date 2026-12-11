@@ -15,8 +15,12 @@ function registerCoreRoutes(app) {
     const password = String(req.body?.password || '');
     const role = String(req.body?.role || 'student');
     const inviteCode = String(req.body?.inviteCode || '').trim();
+    const guardianAge = req.body?.guardianAge != null ? Number(req.body.guardianAge) : null;
     if (!name || name.length > 80 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 10 || !['student', 'doctor', 'guardian'].includes(role)) {
       return res.status(400).json({ error: 'Enter a name, valid email, password of at least 10 characters, and account type.' });
+    }
+    if (role === 'guardian' && (guardianAge === null || !Number.isFinite(guardianAge) || guardianAge < 18)) {
+      return res.status(400).json({ error: 'A guardian must be 18 or older to create a guardian account.' });
     }
     const db = getDb();
     const hash = inviteCode ? codeHash(inviteCode) : null;
@@ -28,7 +32,7 @@ function registerCoreRoutes(app) {
     const doctorInvite = role === 'doctor' && hash
       ? db.prepare("SELECT * FROM core_links WHERE invite_code=? AND relationship='doctor_student' AND status='pending' AND related_user_id IS NULL AND created_at>=?").get(hash, validAfter)
       : null;
-    if (role === 'guardian' && !guardianInvite && !(legacyInvite?.role === 'guardian')) return res.status(400).json({ error: 'A guardian account needs an active invite code from the student.' });
+    if (role === 'guardian' && inviteCode && !guardianInvite && !(legacyInvite?.role === 'guardian')) return res.status(400).json({ error: 'That student invite code is invalid or expired.' });
     if (role === 'doctor' && inviteCode && !doctorInvite) return res.status(400).json({ error: 'That doctor access code is invalid or expired.' });
     if (role === 'student' && inviteCode && legacyInvite?.role !== 'student') return res.status(400).json({ error: 'That student invite code is invalid or expired.' });
 
@@ -76,6 +80,18 @@ function registerCoreRoutes(app) {
     return res.json({ user: { id: row.id, name: row.name, email: row.email, role: row.role, roles: [row.role], guest: false } });
   });
 
+  app.post('/api/auth/demo', (req, res) => {
+    const db = getDb();
+    let row = db.prepare('SELECT id,name,email,role FROM core_users WHERE email=?').get('bob@maple.local');
+    if (!row) {
+      const { seedDemoStudent } = require('../../scripts/seed-demo-progress');
+      const seeded = seedDemoStudent(db);
+      row = { id: seeded.id, name: seeded.name, email: 'bob@maple.local', role: 'student' };
+    }
+    auth.issueSession(res, row.id);
+    return res.json({ user: { id: row.id, name: row.name, email: row.email, role: row.role, roles: [row.role], guest: false } });
+  });
+
   app.post('/api/auth/logout', (req, res) => {
     const user = auth.userFromRequest(req);
     const cookie = (req.headers.cookie || '').split(';').map((part) => part.trim()).find((part) => part.startsWith(`${auth.COOKIE}=`));
@@ -99,6 +115,58 @@ function registerCoreRoutes(app) {
     db.prepare('INSERT OR IGNORE INTO core_preferences(user_id) VALUES(?)').run(userId);
     auth.issueSession(res, userId);
     return res.json({ user: { id: userId, name: 'Guest Learner', email: null, role: 'student', roles: ['student'], guest: true } });
+  });
+
+  app.patch('/api/me', (req, res) => {
+    const actor = auth.requireUser(req, res);
+    if (!actor) return;
+    const name = String(req.body?.name || '').trim();
+    const email = req.body?.email != null ? String(req.body.email).trim().toLowerCase() : actor.email;
+    if (!name || name.length > 80) return res.status(400).json({ error: 'Enter a name up to 80 characters.' });
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Enter a valid email address.' });
+    try {
+      getDb().prepare('UPDATE core_users SET name=?, email=?, updated_at=? WHERE id=?')
+        .run(name, email || null, new Date().toISOString(), actor.id);
+      return res.json({ user: { ...actor, name, email: email || null } });
+    } catch (err) {
+      if (String(err.code).includes('CONSTRAINT')) return res.status(409).json({ error: 'That email is already in use.' });
+      throw err;
+    }
+  });
+
+  app.get('/api/me/accessibility', (req, res) => {
+    const actor = auth.userFromRequest(req);
+    if (!actor) return res.json({ profile: null });
+    const db = getDb();
+    db.prepare('INSERT OR IGNORE INTO core_accessibility_profiles(user_id) VALUES(?)').run(actor.id);
+    const profile = db.prepare('SELECT * FROM core_accessibility_profiles WHERE user_id=?').get(actor.id);
+    return res.json({ profile: profile || null });
+  });
+
+  app.patch('/api/me/accessibility', (req, res) => {
+    const actor = auth.requireUser(req, res);
+    if (!actor) return;
+    const db = getDb();
+    db.prepare('INSERT OR IGNORE INTO core_accessibility_profiles(user_id) VALUES(?)').run(actor.id);
+    const allowedCols = new Set(db.prepare('PRAGMA table_info(core_accessibility_profiles)').all().map((c) => c.name));
+    allowedCols.delete('user_id');
+    allowedCols.delete('updated_at');
+
+    const body = req.body || {};
+    const updates = [];
+    const vals = [];
+    for (const [key, val] of Object.entries(body)) {
+      if (!allowedCols.has(key) || val === undefined) continue;
+      updates.push(`${key}=?`);
+      vals.push(typeof val === 'object' && val !== null ? JSON.stringify(val) : val);
+    }
+    if (updates.length) {
+      updates.push('updated_at=?');
+      vals.push(new Date().toISOString(), actor.id);
+      db.prepare(`UPDATE core_accessibility_profiles SET ${updates.join(', ')} WHERE user_id=?`).run(...vals);
+    }
+    const profile = db.prepare('SELECT * FROM core_accessibility_profiles WHERE user_id=?').get(actor.id);
+    return res.json({ ok: true, profile });
   });
 
   app.get('/api/consent/status', (req, res) => {

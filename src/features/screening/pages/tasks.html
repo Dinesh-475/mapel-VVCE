@@ -1,1 +1,194 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>My tasks | DyslexiAide</title><link rel="stylesheet" href="/@shared/styles/portal.css"></head><body><main><header><a class="brand" href="/home">DyslexiAide</a><nav><a href="/screen">Reading check-in</a><a href="/home">Learning home</a></nav></header><section class="card"><h1>My practice tasks</h1><p>Small steps count. Mark a task done when you finish it.</p><div id="tasks" class="status">Loading…</div></section><script>async function load(){const box=document.querySelector('#tasks');try{const r=await fetch('/api/tasks'),d=await r.json();if(!r.ok)throw Error(d.error);box.replaceChildren();if(!d.tasks.length){box.textContent='No tasks yet. Your doctor can add practice activities here.';return}d.tasks.forEach(t=>{const row=document.createElement('div');row.className='task';const text=document.createElement('span');text.textContent=`${t.title}${t.detail?' — '+t.detail:''}${t.status==='done'?' (done)':''}`;row.append(text);if(t.status==='open'){const b=document.createElement('button');b.textContent='Mark done';b.onclick=async()=>{const res=await fetch(`/api/tasks/${t.id}/complete`,{method:'POST'});if(res.ok)load();else alert('Could not update this task.')};row.append(b)}box.append(row)})}catch(e){box.textContent=e.message+' ';const a=document.createElement('a');a.href='/login';a.textContent='Sign in';box.append(a)}}load()</script></main></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>My Tasks | DyslexiAide</title>
+  <link rel="stylesheet" href="/@shared/styles/style.css">
+  <link rel="stylesheet" href="screening.css">
+  <link rel="stylesheet" href="/@features/dyslexia-aide/shared/sidebar.css">
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <script defer src="/@features/dyslexia-aide/shared/sidebar.js"></script>
+  <script defer src="/@shared/ui/mascot-addi.js"></script>
+  <script defer src="screening-a11y.js"></script>
+  <style>
+    .app-layout .sidebar { flex-shrink: 0; }
+    .main-content { min-width: 0; flex: 1; width: 100%; box-sizing: border-box; }
+    .top-header, .header-actions { flex-wrap: wrap; gap: 0.65rem; }
+  </style>
+</head>
+<body class="app-layout">
+  <aside class="sidebar-container" data-dyslexia-sidebar></aside>
+
+  <main class="main-content" style="padding:clamp(1rem,2.5vw,2rem);max-width:1050px;">
+    <header class="top-header" style="margin-bottom:1.25rem;">
+      <div class="greeting-text" style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;">
+        <h1 style="margin:0;font-size:1.6rem;">My Practice Tasks</h1>
+        <span class="scr-pill" id="tasksCountPill">Loading...</span>
+      </div>
+      <div class="header-actions">
+        <button class="btn-dyslexia" id="dyslexia-toggle" type="button" aria-pressed="false">
+          <i class="ph ph-text-aa"></i> Dyslexia Mode
+        </button>
+        <button class="btn-dyslexia" id="refreshTasksBtn" type="button">
+          <i class="ph ph-arrows-clockwise"></i> Refresh
+        </button>
+        <a href="/screen" class="btn-dyslexia" style="text-decoration:none;">
+          <i class="ph ph-sparkle"></i> Screening Hub
+        </a>
+        <a href="/home" class="btn-dyslexia" style="text-decoration:none;">
+          <i class="ph ph-house"></i> Home
+        </a>
+      </div>
+    </header>
+
+    <section id="incompleteGamesBanner" class="scr-banner-warn" hidden aria-live="polite">
+      <strong>Half-way Screening Activity Detected:</strong> You paused or left a screening game before finishing.
+      <div id="incompleteGamesList" style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-top:0.5rem;"></div>
+    </section>
+
+    <section class="scr-card">
+      <div class="scr-mascot-row" id="addiCompanion" data-pose="cheer" style="margin-bottom:1rem;">
+        <img class="scr-mascot-avatar" src="/@shared/assets/boy_studying.png" alt="Addi mascot">
+        <div>
+          <h2 style="margin:0 0 0.2rem;font-size:1.25rem;">Small steps count!</h2>
+          <p data-addi-message style="margin:0;">Tap "Mark Done" when you finish a practice activity. Every completed task helps your progress.</p>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:1rem;" role="tablist" aria-label="Filter tasks">
+        <button type="button" class="scr-option-btn" data-filter="all" aria-pressed="true" style="min-height:42px;padding:0.4rem 1rem;font-size:0.92rem;">All</button>
+        <button type="button" class="scr-option-btn" data-filter="open" aria-pressed="false" style="min-height:42px;padding:0.4rem 1rem;font-size:0.92rem;">To Do</button>
+        <button type="button" class="scr-option-btn" data-filter="done" aria-pressed="false" style="min-height:42px;padding:0.4rem 1rem;font-size:0.92rem;">Completed</button>
+      </div>
+
+      <p id="taskFeedback" role="status" aria-live="polite" style="font-weight:700;margin:0 0 0.75rem;"></p>
+      <div id="tasks" style="display:grid;gap:0.85rem;">Loading…</div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+      const $ = (s) => document.querySelector(s);
+      let allTasks = [];
+      let activeFilter = 'all';
+
+      function renderTasks() {
+        const box = $('#tasks');
+        box.replaceChildren();
+        const doneCount = allTasks.filter((t) => t.status === 'done').length;
+        $('#tasksCountPill').textContent = `${doneCount} of ${allTasks.length} done`;
+
+        const filtered = allTasks.filter((t) => activeFilter === 'all' || t.status === activeFilter);
+        if (!filtered.length) {
+          const p = document.createElement('p');
+          p.style.fontWeight = '600';
+          p.textContent = allTasks.length === 0
+            ? 'No tasks yet. Your doctor can add practice activities here.'
+            : 'No tasks in this filter.';
+          box.append(p);
+          return;
+        }
+
+        filtered.forEach((t) => {
+          const card = document.createElement('article');
+          card.className = 'scr-game-card';
+          card.style.cssText = 'flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.75rem;';
+
+          const info = document.createElement('div');
+          info.style.flex = '1 1 260px';
+          const badge = document.createElement('span');
+          badge.className = 'scr-pill';
+          badge.textContent = t.status === 'done' ? 'Completed ✓' : 'To Do';
+          const h3 = document.createElement('h3');
+          h3.style.margin = '0.35rem 0 0.2rem';
+          h3.textContent = t.title;
+          info.append(badge, h3);
+
+          if (t.detail) {
+            const p = document.createElement('p');
+            p.textContent = t.detail;
+            info.append(p);
+          }
+
+          card.append(info);
+
+          if (t.status === 'open') {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'scr-btn calm';
+            btn.textContent = 'Mark Done';
+            btn.onclick = async () => {
+              btn.disabled = true;
+              try {
+                const res = await fetch(`/api/tasks/${t.id}/complete`, { method: 'POST', credentials: 'same-origin' });
+                if (!res.ok) throw new Error('Could not update this task.');
+                $('#taskFeedback').textContent = `Great job completing "${t.title}"!`;
+                await load();
+              } catch (err) {
+                $('#taskFeedback').textContent = err.message;
+                btn.disabled = false;
+              }
+            };
+            card.append(btn);
+          }
+          box.append(card);
+        });
+      }
+
+      async function load() {
+        const box = $('#tasks');
+        try {
+          const r = await fetch('/api/tasks', { credentials: 'same-origin' });
+          const d = await r.json();
+          if (!r.ok) throw Error(d.error || 'Could not load tasks.');
+          allTasks = d.tasks || [];
+          const incBanner = $('#incompleteGamesBanner');
+          const incList = $('#incompleteGamesList');
+          incList.replaceChildren();
+          if (d.incompleteGames && d.incompleteGames.length) {
+            incBanner.hidden = false;
+            d.incompleteGames.forEach((g) => {
+              const a = document.createElement('a');
+              a.className = 'scr-btn';
+              a.style.cssText = 'min-height:40px;padding:0.4rem 0.9rem;font-size:0.9rem;';
+              a.href = `/screen/test/${encodeURIComponent(g.testKey)}?ageBand=${encodeURIComponent(g.ageBand || '7-8')}`;
+              a.textContent = `Resume ${g.title} (${g.nItemsDone} done)`;
+              incList.append(a);
+            });
+          } else {
+            incBanner.hidden = true;
+          }
+          renderTasks();
+        } catch (e) {
+          box.replaceChildren();
+          const msg = document.createElement('span');
+          msg.textContent = `${e.message} `;
+          const a = document.createElement('a');
+          a.href = '/login';
+          a.textContent = 'Sign in';
+          a.style.fontWeight = '700';
+          box.append(msg, a);
+        }
+      }
+
+      document.querySelectorAll('[data-filter]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeFilter = btn.dataset.filter;
+          document.querySelectorAll('[data-filter]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+          renderTasks();
+        });
+      });
+
+      $('#refreshTasksBtn').addEventListener('click', () => load());
+
+      document.addEventListener('DOMContentLoaded', () => {
+        window.ScreeningA11y?.loadAndApplyA11y();
+        window.AddiCompanion?.mount({ message: 'Pick a task and go at your own pace!' });
+        load();
+      });
+    })();
+  </script>
+</body>
+</html>

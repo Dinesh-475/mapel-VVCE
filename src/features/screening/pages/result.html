@@ -1,0 +1,661 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Screening Results | DyslexiAide</title>
+  <link rel="stylesheet" href="/@shared/styles/style.css">
+  <link rel="stylesheet" href="screening.css">
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <script defer src="/@shared/ui/mascot-addi.js"></script>
+  <script defer src="screening-a11y.js"></script>
+  <style>
+    @keyframes scrFadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes scrHexPop {
+      from { opacity: 0; transform: scale(0.25); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .scr-anim-card { animation: scrFadeUp 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .scr-hex-poly { transform-box: fill-box; transform-origin: center; animation: scrHexPop 0.65s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .scr-analytic-grid {
+      display: grid;
+      grid-template-columns: minmax(260px, 340px) 1fr;
+      gap: 1.25rem;
+      align-items: center;
+      margin-bottom: 1.15rem;
+    }
+    @media (max-width: 760px) {
+      .scr-analytic-grid { grid-template-columns: 1fr; }
+    }
+    .scr-hex-card {
+      background: #f8faff;
+      border: 1px solid #e2e8f0;
+      border-radius: 18px;
+      padding: 0.9rem;
+      text-align: center;
+    }
+    .scr-chip-row { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.4rem; }
+    .scr-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.32rem 0.72rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+    .scr-chip.good { background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe; }
+    .scr-chip.focus { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+    .scr-pers-list { margin: 0.55rem 0 0; padding-left: 1.15rem; display: grid; gap: 0.25rem; font-size: 0.86rem; }
+    @media (prefers-reduced-motion: reduce) {
+      .scr-anim-card, .scr-hex-poly { animation: none !important; }
+    }
+  </style>
+</head>
+<body class="screening-body">
+  <main class="scr-shell">
+    <header class="scr-header">
+      <a class="scr-brand" href="/screen">← Screening Hub</a>
+      <nav class="scr-nav" aria-label="Results navigation">
+        <button class="btn-dyslexia" id="dyslexia-toggle" type="button" aria-pressed="false" style="min-height:40px;padding:0.4rem 0.85rem;">
+          <i class="ph ph-text-aa"></i> Dyslexia Mode
+        </button>
+        <button id="reanalyzeBtn" type="button" class="scr-btn secondary" style="min-height:40px;padding:0.4rem 0.85rem;">↻ Refresh Analysis</button>
+        <button id="downloadReportBtn" type="button" class="scr-btn calm" style="min-height:40px;padding:0.4rem 0.85rem;" hidden>⬇ Download Detailed Report</button>
+        <a href="/home">Learning Home</a>
+        <a href="/tasks">My Tasks</a>
+      </nav>
+    </header>
+
+    <div id="placeholderBanner" class="scr-banner-warn" hidden>
+      <strong>Placeholder norms, not clinically validated:</strong> Current benchmarks are placeholder values for development and must be calibrated by a qualified professional.
+    </div>
+
+    <section id="incompleteBanner" class="scr-banner-warn" hidden aria-live="polite">
+      <strong>You stopped a game halfway!</strong> Complete it for a more accurate summary:
+      <div id="incompleteList" style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-top:0.5rem;"></div>
+    </section>
+
+    <section id="statusCard" class="scr-card">
+      <p id="statusMsg" role="status" aria-live="polite">Loading your screening summary...</p>
+    </section>
+
+    <section id="studentView" class="scr-card" hidden>
+      <div class="scr-mascot-row" id="addiCompanion" data-pose="celebration" style="margin-bottom:0.9rem;">
+        <img class="scr-mascot-avatar" src="/@shared/assets/boy_studying.png" alt="Addi mascot">
+        <div>
+          <span class="scr-pill">Learning Snapshot</span>
+          <h1 style="margin:0.25rem 0 0.15rem;font-size:1.35rem;">Your Screening Summary</h1>
+          <p data-addi-message style="margin:0;font-size:0.92rem;">Strengths, skill hexagon, and quick exercises tailored to you.</p>
+        </div>
+      </div>
+
+      <div id="studentStageBox" style="padding:0.8rem 1rem;border-radius:14px;background:#eef6ff;border:1px solid #bfdbfe;margin-bottom:1rem;font-size:0.94rem;"></div>
+
+      <div class="scr-analytic-grid">
+        <div id="barsBox" class="scr-hex-card scr-anim-card"></div>
+        <div style="display:grid;gap:0.85rem;">
+          <div id="strengthsBox"></div>
+          <div id="practiseBox"></div>
+          <div id="personaliseStatusBox" class="scr-anim-card" style="padding:0.85rem 1rem;border-radius:14px;background:#f5f3ff;border:1px solid #ddd6fe;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
+              <div>
+                <strong style="font-size:0.95rem;">Website Personalisation</strong>
+                <p id="personaliseStatusText" style="margin:0.2rem 0 0;font-size:0.85rem;">Checking active settings…</p>
+              </div>
+              <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+                <button id="resPersonaliseBtn" type="button" class="scr-btn" style="min-height:36px;padding:0.35rem 0.85rem;font-size:0.85rem;">✨ Personalise</button>
+                <button id="resDefaultBtn" type="button" class="scr-btn secondary" style="min-height:36px;padding:0.35rem 0.85rem;font-size:0.85rem;">Default</button>
+              </div>
+            </div>
+            <ul id="personaliseItemsList" class="scr-pers-list" hidden></ul>
+          </div>
+        </div>
+      </div>
+
+      <div id="exercisesBox" style="margin-bottom:0.9rem;"></div>
+
+      <p style="margin:0;font-size:0.88rem;font-weight:600;background:#f8faff;padding:0.7rem 0.95rem;border-radius:12px;border:1px solid #e2e8f0;">
+        Next: Download your report above or share it with your guardian or doctor.
+      </p>
+    </section>
+
+    <section id="detailView" class="scr-card" hidden>
+      <span class="scr-pill">Professional &amp; Guardian Detail View</span>
+      <h2 style="margin-top:0.5rem;">Screening Indicator Summary</h2>
+      <p id="detailMeta" style="color:var(--scr-muted);"></p>
+
+      <div id="severityBox" style="padding:1rem;border-radius:16px;background:#f8faff;border:1px solid #cbd5e1;margin:1rem 0;"></div>
+      <div id="patternBox" style="margin:1rem 0;"></div>
+      <div id="flagsBox" style="margin:1rem 0;"></div>
+      <div id="skillsTableBox" style="margin:1rem 0;"></div>
+      <div id="detailExercisesBox" style="margin:1rem 0;"></div>
+      <div id="qualityBox" style="margin:1rem 0;"></div>
+      <div id="questionnaireBox" style="margin:1rem 0;"></div>
+    </section>
+
+    <div class="scr-disclaimer">
+      This is a screening tool. It does not replace a clinical diagnosis. Please share results with a qualified professional.
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+      const $ = (s) => document.querySelector(s);
+      const PATTERN_LABELS = {
+        phonological: 'Phonological pattern',
+        surface_orthographic: 'Surface / orthographic pattern',
+        rapid_naming: 'Rapid-naming pattern',
+        double_deficit: 'Double-deficit pattern (phonological + rapid naming)',
+        mixed: 'Mixed pattern',
+        no_clear_indicators: 'No clear indicators',
+        inconclusive: 'Inconclusive — recommend professional assessment',
+      };
+
+      let loadedData = null;
+      let loadedLatest = null;
+
+      async function api(url, opts = {}) {
+        const res = await fetch(url, { credentials: 'same-origin', ...opts });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Could not load results');
+        return data;
+      }
+
+      function renderIncompleteBanner(games) {
+        const banner = $('#incompleteBanner');
+        const list = $('#incompleteList');
+        list.replaceChildren();
+        if (!games || !games.length) {
+          banner.hidden = true;
+          return;
+        }
+        banner.hidden = false;
+        games.forEach((g) => {
+          const a = document.createElement('a');
+          a.className = 'scr-btn';
+          a.style.cssText = 'min-height:40px;padding:0.4rem 0.9rem;font-size:0.9rem;';
+          a.href = `/screen/test/${encodeURIComponent(g.testKey)}?ageBand=${encodeURIComponent(g.ageBand || '7-8')}`;
+          a.textContent = `Resume ${g.title} (${g.nItemsDone} done)`;
+          list.append(a);
+        });
+      }
+
+      function renderExercises(container, exercises) {
+        container.replaceChildren();
+        const h = document.createElement('h2');
+        h.style.fontSize = '1.2rem';
+        h.textContent = 'Recommended DyslexiAide Exercises';
+        container.append(h);
+        const grid = document.createElement('div');
+        grid.className = 'scr-grid';
+        (exercises || []).forEach((ex) => {
+          const card = document.createElement('article');
+          card.className = 'scr-game-card';
+          const title = document.createElement('h3');
+          title.textContent = ex.title;
+          const p = document.createElement('p');
+          p.textContent = ex.reason;
+          const link = document.createElement('a');
+          link.className = 'scr-btn secondary';
+          link.href = ex.route;
+          link.textContent = `Open ${ex.title}`;
+          card.append(title, p, link);
+          grid.append(card);
+        });
+        container.append(grid);
+      }
+
+      const HEX_AXES = [
+        { key: 'phonological_awareness', short: 'Phonological' },
+        { key: 'decoding', short: 'Decoding' },
+        { key: 'orthographic_knowledge', short: 'Orthographic' },
+        { key: 'rapid_naming', short: 'Rapid Naming' },
+        { key: 'reading_fluency', short: 'Fluency' },
+        { key: 'working_memory', short: 'Memory' },
+      ];
+
+      function renderHexagonChart(container, skillScores) {
+        container.replaceChildren();
+        const title = document.createElement('h2');
+        title.style.cssText = 'margin:0 0 0.45rem;font-size:1.05rem;';
+        title.textContent = 'Skill Hexagon';
+        container.append(title);
+
+        const axes = HEX_AXES.map((ax) => {
+          const s = skillScores?.[ax.key];
+          const tested = s && s.value != null;
+          const pct = tested
+            ? (s.zScore != null ? Math.max(15, Math.min(100, Math.round(65 + s.zScore * 20))) : 55)
+            : 18;
+          return {
+            short: ax.short,
+            pct,
+            tested,
+            low: tested && s.zScore != null && s.zScore < -0.8,
+          };
+        });
+
+        const cx = 210;
+        const cy = 135;
+        const maxR = 76;
+        const svgNS = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(svgNS, 'svg');
+        svg.setAttribute('viewBox', '0 0 420 270');
+        svg.setAttribute('role', 'img');
+        svg.setAttribute('aria-label', 'Hexagon chart of six core reading and learning skills');
+        svg.style.cssText = 'width:100%;max-width:360px;height:auto;display:block;margin:0 auto;';
+
+        const pt = (idx, ratio) => {
+          const angle = (-Math.PI / 2) + (idx * Math.PI) / 3;
+          return [
+            +(cx + maxR * ratio * Math.cos(angle)).toFixed(1),
+            +(cy + maxR * ratio * Math.sin(angle)).toFixed(1),
+          ];
+        };
+
+        [0.25, 0.5, 0.75, 1].forEach((ring) => {
+          const poly = document.createElementNS(svgNS, 'polygon');
+          poly.setAttribute('points', axes.map((_, i) => pt(i, ring).join(',')).join(' '));
+          poly.setAttribute('fill', ring === 1 ? '#ffffff' : 'none');
+          poly.setAttribute('stroke', '#cbd5e1');
+          poly.setAttribute('stroke-width', ring === 1 ? '1.4' : '1');
+          svg.append(poly);
+        });
+
+        axes.forEach((_, i) => {
+          const [x2, y2] = pt(i, 1);
+          const line = document.createElementNS(svgNS, 'line');
+          line.setAttribute('x1', String(cx));
+          line.setAttribute('y1', String(cy));
+          line.setAttribute('x2', String(x2));
+          line.setAttribute('y2', String(y2));
+          line.setAttribute('stroke', '#e2e8f0');
+          line.setAttribute('stroke-width', '1');
+          svg.append(line);
+        });
+
+        const dataPoly = document.createElementNS(svgNS, 'polygon');
+        dataPoly.setAttribute('points', axes.map((a, i) => pt(i, a.pct / 100).join(',')).join(' '));
+        dataPoly.setAttribute('fill', 'rgba(79, 70, 229, 0.20)');
+        dataPoly.setAttribute('stroke', '#4f46e5');
+        dataPoly.setAttribute('stroke-width', '2.5');
+        dataPoly.setAttribute('stroke-linejoin', 'round');
+        dataPoly.setAttribute('class', 'scr-hex-poly');
+        svg.append(dataPoly);
+
+        axes.forEach((a, i) => {
+          const [vx, vy] = pt(i, a.pct / 100);
+          const dot = document.createElementNS(svgNS, 'circle');
+          dot.setAttribute('cx', String(vx));
+          dot.setAttribute('cy', String(vy));
+          dot.setAttribute('r', '4.2');
+          dot.setAttribute('fill', !a.tested ? '#94a3b8' : a.low ? '#d97706' : '#4f46e5');
+          dot.setAttribute('stroke', '#ffffff');
+          dot.setAttribute('stroke-width', '1.5');
+          svg.append(dot);
+
+          const [lx, ly] = pt(i, 1.24);
+          const lbl = document.createElementNS(svgNS, 'text');
+          lbl.setAttribute('x', String(lx));
+          lbl.setAttribute('y', String(ly));
+          lbl.setAttribute('text-anchor', Math.abs(lx - cx) < 8 ? 'middle' : lx > cx ? 'start' : 'end');
+          lbl.setAttribute('dominant-baseline', 'middle');
+          lbl.setAttribute('font-size', '10.5');
+          lbl.setAttribute('font-weight', '700');
+          lbl.setAttribute('fill', '#1e293b');
+          lbl.textContent = `${a.short} ${a.tested ? a.pct + '%' : '—'}`;
+          svg.append(lbl);
+        });
+
+        container.append(svg);
+      }
+
+      function renderStudentView(profile) {
+        $('#studentView').hidden = false;
+        const stageBox = $('#studentStageBox');
+        stageBox.replaceChildren();
+        const stageTitle = document.createElement('strong');
+        stageTitle.textContent = `Level ${profile.severityLevel} (${profile.evidenceMeta?.severityLabel || 'Summary'}) — ${PATTERN_LABELS[profile.pattern] || profile.pattern}`;
+        const stageDesc = document.createElement('p');
+        stageDesc.style.cssText = 'margin:0.25rem 0 0;font-size:0.88rem;';
+        stageDesc.textContent = profile.evidenceMeta?.severityExplanation || '';
+        stageBox.append(stageTitle, stageDesc);
+
+        const entries = Object.values(profile.skillScores || {}).filter((s) => s.value != null);
+        const sorted = [...entries].sort((a, b) => (b.zScore ?? 0) - (a.zScore ?? 0));
+        const strengths = sorted.slice(0, 2);
+        const practise = sorted.slice(-2).reverse();
+
+        const sBox = $('#strengthsBox');
+        sBox.replaceChildren();
+        const sh = document.createElement('strong');
+        sh.style.fontSize = '0.95rem';
+        sh.textContent = 'Strengths';
+        const sRow = document.createElement('div');
+        sRow.className = 'scr-chip-row';
+        strengths.forEach((s) => {
+          const span = document.createElement('span');
+          span.className = 'scr-chip good';
+          span.textContent = `⭐ ${s.label}`;
+          sRow.append(span);
+        });
+        sBox.append(sh, sRow);
+
+        const pBox = $('#practiseBox');
+        pBox.replaceChildren();
+        const ph = document.createElement('strong');
+        ph.style.fontSize = '0.95rem';
+        ph.textContent = 'Focus Next';
+        const pRow = document.createElement('div');
+        pRow.className = 'scr-chip-row';
+        practise.forEach((s) => {
+          const span = document.createElement('span');
+          span.className = 'scr-chip focus';
+          span.textContent = `🌱 ${s.label}`;
+          pRow.append(span);
+        });
+        pBox.append(ph, pRow);
+
+        renderHexagonChart($('#barsBox'), profile.skillScores);
+
+        renderExercises($('#exercisesBox'), profile.recommendedExercises);
+
+        const pText = $('#personaliseStatusText');
+        const pList = $('#personaliseItemsList');
+        function renderPersonaliseList(prefs) {
+          pList.replaceChildren();
+          const items = [];
+          if (prefs?.enabled) {
+            if (prefs.bdDistinction) items.push('b / d Visual Colour-Underline Distinction');
+            if (prefs.dyslexiaFont || prefs.fontFamily === 'OpenDyslexic') items.push('OpenDyslexic-style typography');
+            else if (prefs.fontFamily) items.push(`Font: ${prefs.fontFamily}`);
+            if (prefs.textScale && Number(prefs.textScale) !== 1) items.push(`Text size: ${Math.round(Number(prefs.textScale) * 100)}%`);
+            if (prefs.letterSpacing != null || prefs.lineHeight != null) {
+              items.push(`Spacing: ${prefs.letterSpacing ?? 0.06}em letters · ${prefs.lineHeight ?? 1.85} line height`);
+            } else if (prefs.wideSpacing) {
+              items.push('Wider letter spacing (0.06em) & line height (1.85)');
+            }
+            if (prefs.overlayTint && prefs.overlayTint !== 'default') items.push(`Background tint: ${prefs.overlayTint}`);
+            else if (prefs.warmTint) items.push('Calm warm cream background tint (#fdf6e3)');
+            if (prefs.readingRuler) items.push('Reading Ruler guide');
+            if (prefs.ttsHighlight) items.push('Read-Aloud highlighting');
+            if (prefs.audioSupport) items.push('Audio & Phonics reading support');
+            if (prefs.visionProblem) {
+              items.push(`Eye profile noted (L: ${prefs.leftEye?.condition || 'n/a'}, R: ${prefs.rightEye?.condition || 'n/a'})`);
+            }
+          }
+          pList.hidden = items.length === 0;
+          items.forEach((txt) => {
+            const li = document.createElement('li');
+            li.textContent = txt;
+            pList.append(li);
+          });
+          pText.textContent = items.length
+            ? `${items.length} personalised feature(s) active across the website:`
+            : 'Using default website settings. Click "Personalise" to adapt the site to your results.';
+        }
+
+        try {
+          const cur = JSON.parse(localStorage.getItem('maple_personalization_v1') || 'null');
+          renderPersonaliseList(cur);
+        } catch (_) {
+          renderPersonaliseList(null);
+        }
+
+        $('#resPersonaliseBtn').onclick = async () => {
+          const ortErrors = profile?.skillScores?.orthographic_knowledge?.errorCounts?.reversal || 0;
+          const hasBD = ortErrors > 0 || profile.pattern === 'surface_orthographic' || profile.pattern === 'mixed';
+          const hasPhon = profile.pattern === 'phonological' || profile.pattern === 'double_deficit' || profile.pattern === 'mixed';
+          const prefs = {
+            enabled: true,
+            dyslexiaFont: true,
+            wideSpacing: true,
+            warmTint: true,
+            bdDistinction: hasBD,
+            audioSupport: hasPhon,
+          };
+          window.ScreeningA11y?.savePersonalization(prefs);
+          window.ScreeningA11y?.applyPersonalization(prefs);
+          await fetch('/api/me/accessibility', {
+            method: 'PATCH',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              font_family: 'OpenDyslexic',
+              letter_spacing: 0.06,
+              line_height: 1.85,
+              overlay_tint: 'warm',
+              reading_ruler: 1,
+              tts_highlight: 1,
+              enabled_modules_json: { bd_distinction: hasBD, audio: hasPhon },
+            }),
+          }).catch(() => {});
+          renderPersonaliseList(prefs);
+        };
+
+        $('#resDefaultBtn').onclick = () => {
+          window.ScreeningA11y?.savePersonalization({ enabled: false });
+          try { localStorage.setItem('dyslexiaMode', 'false'); } catch (_) {}
+          location.reload();
+        };
+      }
+
+      function renderDetailView(data, latest) {
+        $('#detailView').hidden = false;
+        $('#detailMeta').textContent = `Student: ${data.student?.name || 'Learner'} • Version ${latest.version} • Age Band ${latest.ageBand} • Recorded ${new Date(latest.createdAt).toLocaleString()}`;
+
+        const sev = $('#severityBox');
+        sev.replaceChildren();
+        const sevTitle = document.createElement('h3');
+        sevTitle.style.margin = '0 0 0.35rem';
+        sevTitle.textContent = `Strength of Indicators (Stage): Level ${latest.severityLevel} — ${latest.evidenceMeta?.severityLabel || ''}`;
+        const sevExp = document.createElement('p');
+        sevExp.style.margin = '0';
+        sevExp.textContent = latest.evidenceMeta?.severityExplanation || '';
+        sev.append(sevTitle, sevExp);
+        if (latest.severityLevel >= 2 || latest.pattern === 'inconclusive') {
+          const rec = document.createElement('p');
+          rec.style.cssText = 'margin:0.5rem 0 0;font-weight:700;color:#994d00;';
+          rec.textContent = 'Recommendation: Share these indicators with a qualified professional for a full assessment.';
+          sev.append(rec);
+        }
+
+        const pat = $('#patternBox');
+        pat.replaceChildren();
+        const ph = document.createElement('h3');
+        ph.textContent = `Indicators suggest: ${PATTERN_LABELS[latest.pattern] || latest.pattern} (Confidence: ${latest.patternConfidence})`;
+        const ul = document.createElement('ul');
+        (latest.evidenceMeta?.evidence || []).forEach((ev) => {
+          const li = document.createElement('li');
+          li.textContent = ev;
+          ul.append(li);
+        });
+        pat.append(ph, ul);
+
+        const flg = $('#flagsBox');
+        flg.replaceChildren();
+        const fh = document.createElement('h3');
+        fh.textContent = 'Related Area Flags';
+        flg.append(fh);
+        if (!latest.flags || !latest.flags.length) {
+          const p = document.createElement('p');
+          p.textContent = 'No additional related-area flags noted.';
+          flg.append(p);
+        } else {
+          const ful = document.createElement('ul');
+          latest.flags.forEach((f) => {
+            const li = document.createElement('li');
+            li.innerHTML = `<strong></strong> — <span></span>`;
+            li.querySelector('strong').textContent = f.label;
+            li.querySelector('span').textContent = f.reason;
+            ful.append(li);
+          });
+          flg.append(ful);
+        }
+
+        const tblBox = $('#skillsTableBox');
+        tblBox.replaceChildren();
+        const th = document.createElement('h3');
+        th.textContent = 'Skill Scores vs. Placeholder Benchmarks';
+        const table = document.createElement('table');
+        table.style.cssText = 'width:100%;border-collapse:collapse;font-size:0.92rem;';
+        table.innerHTML = '<thead><tr><th style="text-align:left;padding:0.5rem;border-bottom:1px solid #cbd5e1;">Skill Area</th><th style="text-align:left;padding:0.5rem;border-bottom:1px solid #cbd5e1;">Items</th><th style="text-align:left;padding:0.5rem;border-bottom:1px solid #cbd5e1;">Z-Score</th><th style="text-align:left;padding:0.5rem;border-bottom:1px solid #cbd5e1;">Median RT</th></tr></thead><tbody></tbody>';
+        const tbody = table.querySelector('tbody');
+        Object.values(latest.skillScores || {}).forEach((s) => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = '<td style="padding:0.45rem;border-bottom:1px solid #e2e8f0;"></td><td style="padding:0.45rem;border-bottom:1px solid #e2e8f0;"></td><td style="padding:0.45rem;border-bottom:1px solid #e2e8f0;"></td><td style="padding:0.45rem;border-bottom:1px solid #e2e8f0;"></td>';
+          tr.children[0].textContent = s.label;
+          tr.children[1].textContent = String(s.nItems ?? 0);
+          tr.children[2].textContent = s.zScore != null ? String(s.zScore) : 'n/a';
+          tr.children[3].textContent = s.medianResponseMs != null ? `${s.medianResponseMs} ms` : 'n/a';
+          tbody.append(tr);
+        });
+        tblBox.append(th, table);
+
+        renderExercises($('#detailExercisesBox'), latest.recommendedExercises);
+
+        const qBox = $('#qualityBox');
+        qBox.replaceChildren();
+        const qh = document.createElement('h3');
+        qh.textContent = 'Confidence & Data Quality Notes';
+        const qul = document.createElement('ul');
+        (latest.dataQuality?.notes || ['No data quality warnings.']).forEach((n) => {
+          const li = document.createElement('li');
+          li.textContent = n;
+          qul.append(li);
+        });
+        qBox.append(qh, qul);
+
+        const questBox = $('#questionnaireBox');
+        questBox.replaceChildren();
+        if (data.questionnaire) {
+          const qsh = document.createElement('h3');
+          qsh.textContent = `Background Questionnaire (answered by ${data.questionnaire.answeredBy})`;
+          const answers = data.questionnaire.answers || {};
+          const yesCount = Object.values(answers).filter((v) => v === 'yes').length;
+          const someCount = Object.values(answers).filter((v) => v === 'sometimes').length;
+          const p = document.createElement('p');
+          p.textContent = `Supporting context: ${yesCount} "Yes" and ${someCount} "Sometimes" responses out of ${Object.keys(answers).length} answered items.`;
+          questBox.append(qsh, p);
+        }
+      }
+
+      function buildReportText(data, latest) {
+        const lines = [
+          '====================================================================',
+          'DYSLEXIAIDE — DETAILED SCREENING INDICATOR REPORT',
+          '====================================================================',
+          `Learner: ${data.student?.name || 'Learner'}`,
+          `Age Band: ${latest.ageBand}`,
+          `Report Version: v${latest.version}`,
+          `Generated: ${new Date(latest.createdAt).toLocaleString()}`,
+          '',
+          '1. INDICATOR PATTERN & STAGE',
+          `   Indicators suggest: ${PATTERN_LABELS[latest.pattern] || latest.pattern}`,
+          `   Stage / Strength of Indicators: Level ${latest.severityLevel} (${latest.evidenceMeta?.severityLabel || ''})`,
+          `   Explanation: ${latest.evidenceMeta?.severityExplanation || ''}`,
+          `   Confidence: ${latest.patternConfidence}`,
+          '',
+          '2. EVIDENCE',
+          ...(latest.evidenceMeta?.evidence || []).map((e) => `   - ${e}`),
+          '',
+          '3. RELATED AREA FLAGS',
+          ...(latest.flags?.length ? latest.flags.map((f) => `   - ${f.label}: ${f.reason}`) : ['   - None noted']),
+          '',
+          '4. SKILL SCORES VS. BENCHMARKS',
+          ...Object.values(latest.skillScores || {}).map((s) => `   - ${s.label}: items=${s.nItems ?? 0}, zScore=${s.zScore ?? 'n/a'}, medianRT=${s.medianResponseMs ?? 'n/a'} ms`),
+          '',
+          '5. RECOMMENDED WEBSITE EXERCISES & SOLUTIONS',
+          ...(latest.recommendedExercises || []).map((ex) => `   - ${ex.title} (${ex.route}): ${ex.reason}`),
+          '',
+          '6. DATA QUALITY & CLINICAL CONTEXT',
+          ...(latest.dataQuality?.notes || ['   - Standard session']),
+          ...(latest.dataQuality?.cameraUsed ? [`   - On-device camera attention shifts observed: ${latest.dataQuality.totalAttentionShifts}`] : []),
+          '',
+          '--------------------------------------------------------------------',
+          'IMPORTANT NOTICE:',
+          'This is a screening tool. It does not replace a clinical diagnosis.',
+          'Please share results with a qualified professional.',
+          data.usesPlaceholderBenchmarks ? 'NOTE: Benchmarks used are PLACEHOLDER norms and are not clinically validated.' : '',
+          '====================================================================',
+        ];
+        return lines.filter((l) => l !== '').join('\n');
+      }
+
+      async function loadResults() {
+        const { user } = await api('/api/me');
+        const params = new URLSearchParams(window.location.search);
+        const targetId = Number(params.get('userId') || user.id);
+        const data = await api(`/api/screening/profile/${targetId}`);
+        loadedData = data;
+        renderIncompleteBanner(data.incompleteGames);
+        if (data.usesPlaceholderBenchmarks) $('#placeholderBanner').hidden = false;
+        if (!data.profiles || !data.profiles.length) {
+          $('#statusCard').hidden = false;
+          $('#statusMsg').textContent = 'No screening summary yet. Play a game first, then click "Refresh Analysis" above!';
+          $('#downloadReportBtn').hidden = true;
+          return;
+        }
+        $('#statusCard').hidden = true;
+        loadedLatest = data.profiles[0];
+        $('#downloadReportBtn').hidden = false;
+        if (data.viewerRole === 'student') {
+          renderStudentView(loadedLatest);
+        } else {
+          renderDetailView(data, loadedLatest);
+        }
+      }
+
+      $('#reanalyzeBtn').addEventListener('click', async () => {
+        $('#reanalyzeBtn').disabled = true;
+        try {
+          const band = (() => { try { return localStorage.getItem('screening_age_band') || '7-8'; } catch (_) { return '7-8'; } })();
+          await api('/api/screening/analyze', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ageBand: band }),
+          }).catch(() => {});
+          await loadResults();
+        } finally {
+          $('#reanalyzeBtn').disabled = false;
+        }
+      });
+
+      $('#downloadReportBtn').addEventListener('click', () => {
+        if (!loadedData || !loadedLatest) return;
+        const text = buildReportText(loadedData, loadedLatest);
+        const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `dyslexia-screening-report-v${loadedLatest.version}.txt`;
+        document.body.append(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      });
+
+      document.addEventListener('DOMContentLoaded', async () => {
+        window.ScreeningA11y?.loadAndApplyA11y();
+        window.AddiCompanion?.mount({ message: 'Here is your personalized summary and exercises!' });
+        if (typeof BroadcastChannel !== 'undefined') {
+          new BroadcastChannel('maple-progress').onmessage = () => loadResults().catch(() => {});
+        }
+        window.addEventListener('storage', (e) => {
+          if (e.key === 'maple_progress_ping') loadResults().catch(() => {});
+        });
+        try {
+          await loadResults();
+        } catch (err) {
+          $('#statusMsg').textContent = err.message;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

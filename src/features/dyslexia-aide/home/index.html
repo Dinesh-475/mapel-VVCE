@@ -18,6 +18,11 @@
 
     <link rel="stylesheet" href="../shared/sidebar.css">
     <script defer src="../shared/sidebar.js"></script>
+    <style>
+      .app-layout .sidebar { flex-shrink: 0; }
+      .main-content { min-width: 0; flex: 1; width: 100%; box-sizing: border-box; overflow-x: hidden; }
+      .top-header, .header-actions { flex-wrap: wrap; gap: 0.65rem; }
+    </style>
 </head>
 <body class="dyslexia-layout">
 
@@ -33,6 +38,12 @@
                 <input type="text" placeholder="Search anything...">
             </div>
             <div class="header-actions">
+                <a href="/" class="btn-dyslexia" style="text-decoration:none;">
+                    <i class="ph ph-arrow-left"></i> Maple AI
+                </a>
+                <a href="/screen" class="btn-dyslexia" style="text-decoration:none;">
+                    <i class="ph ph-sparkle"></i> Screening Hub
+                </a>
                 <button class="btn-dyslexia" id="dyslexia-toggle">
                     <i class="ph ph-text-aa"></i> Dyslexia Mode
                 </button>
@@ -45,7 +56,7 @@
         <!-- Greeting Section -->
         <section class="greeting-section">
             <div class="greeting-text">
-                <h1>Hi Aarav! <span class="wave">👋</span></h1>
+                <h1>Hi <span id="homeGreetingName">Learner</span>! <span class="wave">👋</span></h1>
                 <p>Let's make learning easy and fun today.</p>
             </div>
             <div class="greeting-illustration">
@@ -250,5 +261,14 @@
     </nav>
 
     <script src="../../../script.js"></script>
+    <script>
+      fetch('/api/me', { credentials: 'same-origin' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          const el = document.getElementById('homeGreetingName');
+          if (el && d?.user?.name) el.textContent = d.user.name;
+        })
+        .catch(() => {});
+    </script>
 </body>
 </html>

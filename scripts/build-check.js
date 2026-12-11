@@ -7,7 +7,7 @@ const { getEnabledFeatures } = require('../src/registry');
 
 const root = path.resolve(__dirname, '..');
 const enabledFeatures = getEnabledFeatures();
-const requiredPortalFeatures = ['screening', 'doctor-portal', 'guardian-portal'];
+const requiredPortalFeatures = ['screening', 'guardian-portal'];
 
 // Collect all JS files under src/ and scripts/
 const jsFiles = [

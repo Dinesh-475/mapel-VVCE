@@ -1,10 +1,398 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign in | DyslexiAide</title><link rel="stylesheet" href="/@shared/styles/portal.css"></head>
-<body><main><header><a class="brand" href="/home">DyslexiAide</a><nav><a href="/screen">Reading check-in</a><a href="/signup">Create account</a></nav></header>
-<section class="card"><h1>Welcome back</h1><p>Sign in to continue in your DyslexiAide portal.</p><p class="disclaimer">This platform supports screening and learning. It does not replace a clinical diagnosis.</p>
-<form id="login"><label for="email">Email</label><input id="email" name="email" type="email" required autocomplete="username"><label for="password">Password</label><input id="password" name="password" type="password" required autocomplete="current-password"><button type="submit">Sign in</button></form><p id="loginStatus" class="status" aria-live="polite"></p>
-<p>New to DyslexiAide? <a href="/signup">Create an account</a>.</p></section>
-<script>
-const form=document.querySelector('#login');const status=document.querySelector('#loginStatus');
-form.addEventListener('submit',async event=>{event.preventDefault();status.textContent='Signing in…';try{const response=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(form)))});const data=await response.json();if(!response.ok)throw Error(data.error);if(data.user.role==='doctor')location.assign('/doctor');else if(data.user.role==='guardian')location.assign('/guardian');else{const consent=await fetch('/api/consent/status').then(r=>r.json());location.assign(consent.accepted?'/home':'/consent')}}catch(error){status.textContent=error.message;status.classList.add('error')}});
-</script></main></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Sign in | Maple AI &amp; DyslexiAide</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #f3f0ff 0%, #eef6f4 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      color: #111827;
+    }
+    .login-modal {
+      width: 880px;
+      max-width: 100%;
+      min-height: 540px;
+      display: flex;
+      position: relative;
+      border-radius: 22px;
+      box-shadow: 0 25px 50px -12px rgba(17, 24, 39, 0.18);
+      background: #ffffff;
+    }
+    .modal-close {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      background: transparent;
+      border: none;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: #6b7280;
+      z-index: 10;
+      text-decoration: none;
+      font-size: 18px;
+      transition: background 0.2s, color 0.2s;
+    }
+    .modal-close:hover { background: #f3f4f6; color: #111827; }
+
+    .login-left {
+      flex: 1;
+      background: #f7f6fc;
+      position: relative;
+      overflow: visible;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 22px 0 0 22px;
+      z-index: 2;
+    }
+    .bg-dots {
+      position: absolute; inset: 0;
+      background-image: radial-gradient(#d8c4fa 2px, transparent 2px);
+      background-size: 40px 40px;
+      opacity: 0.5;
+      mask-image: radial-gradient(circle, black 30%, transparent 70%);
+      -webkit-mask-image: radial-gradient(circle, black 30%, transparent 70%);
+      border-radius: 22px 0 0 22px;
+    }
+    .sphere {
+      position: absolute;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #e0c3fc, #7e41fa);
+      box-shadow: 0 10px 20px rgba(126, 65, 250, 0.2);
+    }
+    .s1 { width: 50px; height: 50px; top: 15%; right: 10%; animation: floatGroup 6s infinite ease-in-out; }
+    .s2 { width: 35px; height: 35px; bottom: 20%; left: 20%; animation: floatGroup 5s infinite ease-in-out reverse; }
+
+    .mascots-group {
+      position: relative;
+      width: 325px;
+      height: 325px;
+      margin-top: 30px;
+      margin-left: -20px;
+      animation: floatGroup 4s ease-in-out infinite alternate;
+    }
+    @keyframes floatGroup {
+      from { transform: translateY(0); }
+      to { transform: translateY(-10px); }
+    }
+    .mascot { position: absolute; }
+    .m-purple { left: 52px; bottom: 0; width: 104px; height: 234px; background: #7e41fa; border-radius: 6px; z-index: 1; }
+    .m-black { left: 156px; bottom: 0; width: 58px; height: 169px; background: #1c1c1e; border-radius: 6px; z-index: 1; }
+    .m-orange { left: -13px; bottom: 0; width: 182px; height: 91px; background: #ff7a29; border-radius: 91px 91px 6px 6px; z-index: 2; }
+    .m-yellow { left: 201px; bottom: 0; width: 78px; height: 143px; background: #ffc700; border-radius: 39px 39px 6px 6px; z-index: 2; }
+
+    .face { position: absolute; display: flex; flex-direction: column; align-items: center; }
+    .eyes { display: flex; transition: transform 0.2s ease-out; }
+    .eye { position: relative; overflow: hidden; }
+    .eye-white { background: white; border-radius: 50%; width: 15px; height: 15px; }
+    .eye-dot { background: transparent; width: 10px; height: 10px; }
+    .pupil {
+      background: #111827; border-radius: 50%; position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      transition: transform 0.1s ease-out, opacity 0.2s, height 0.2s;
+    }
+    .eye-white .pupil { width: 8px; height: 8px; }
+    .eye-dot .pupil { width: 6px; height: 6px; }
+
+    .m-purple .face { top: 32px; right: 20px; }
+    .f-purple .eyes { gap: 8px; }
+    .f-purple .mouth { width: 10px; height: 5px; border-bottom: 2px solid black; border-radius: 0 0 10px 10px; margin-top: 5px; margin-right: 5px; align-self: flex-end; }
+    .m-black .face { top: 26px; left: 13px; }
+    .f-black .eyes { gap: 8px; }
+    .f-black .eye-white { width: 13px; height: 13px; }
+    .f-black .pupil { width: 6px; height: 6px; }
+    .m-orange .face { top: 32px; left: 52px; }
+    .f-orange .eyes { gap: 18px; }
+    .f-orange .mouth { width: 13px; height: 6px; border-bottom: 3.5px solid black; border-radius: 0 0 13px 13px; margin-top: 3px; }
+    .m-yellow .face { top: 39px; left: 13px; }
+    .f-yellow .eyes { gap: 15px; }
+    .f-yellow .mouth { width: 21px; height: 3px; background: black; border-radius: 2px; margin-top: 8px; }
+
+    .mascots-hidden .eye-white {
+      background: transparent;
+      border-top: 2.5px solid black;
+      border-radius: 50% 50% 0 0;
+      height: 8px;
+      margin-top: 8px;
+    }
+    .mascots-hidden .eye-white .pupil { opacity: 0; }
+    .mascots-hidden .eye-dot .pupil { height: 2.5px; border-radius: 1px; }
+
+    .speech-bubble {
+      position: absolute;
+      background: white;
+      color: #111827;
+      padding: 12px 18px;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: 600;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+      top: 30%;
+      left: 250px;
+      transform: translateY(-50%) scale(0);
+      opacity: 0;
+      transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      z-index: 10;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    .speech-bubble::before {
+      content: '';
+      position: absolute;
+      top: 70%;
+      left: -6px;
+      transform: translateY(-50%);
+      border-width: 6px 6px 6px 0;
+      border-style: solid;
+      border-color: transparent white transparent transparent;
+    }
+    .mascots-hidden .speech-bubble { transform: translateY(-50%) scale(1); opacity: 1; }
+
+    .login-right {
+      width: 440px;
+      padding: 40px 44px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      background: #ffffff;
+      border-radius: 0 22px 22px 0;
+    }
+    .login-header { text-align: center; margin-bottom: 24px; }
+    .login-star { color: #7e41fa; font-size: 30px; margin-bottom: 10px; display: inline-block; }
+    .login-title { font-size: 24px; font-weight: 700; color: #111827; margin-bottom: 6px; }
+    .login-subtitle { font-size: 13px; color: #6b7280; }
+
+    .form-group { margin-bottom: 16px; position: relative; }
+    .form-label { display: block; font-size: 12px; font-weight: 600; color: #4b5563; margin-bottom: 6px; }
+    .form-input {
+      width: 100%; background: #ffffff; border: 1px solid #e5e7eb; border-radius: 10px;
+      padding: 12px 14px; font-size: 14px; color: #111827; outline: none; transition: all 0.2s;
+    }
+    .form-input:focus { border-color: #7e41fa; box-shadow: 0 0 0 3px rgba(126, 65, 250, 0.1); }
+    .password-toggle {
+      position: absolute; right: 12px; top: 32px; background: transparent; border: none;
+      color: #6b7280; cursor: pointer; font-size: 18px; padding: 4px; border-radius: 4px;
+    }
+
+    .btn-login {
+      width: 100%; background: #1c1c1e; color: white; border: none; border-radius: 10px;
+      padding: 12px; font-size: 14px; font-weight: 600; cursor: pointer; transition: background 0.2s; margin-bottom: 12px;
+    }
+    .btn-login:hover { background: #000000; }
+
+    .btn-demo {
+      width: 100%; background: #f3e8ff; color: #5b21b6; border: 1px solid #ddd6fe; border-radius: 10px;
+      padding: 11px; font-size: 13.5px; font-weight: 700; cursor: pointer; transition: background 0.2s; margin-bottom: 12px;
+    }
+    .btn-demo:hover { background: #ede9fe; }
+
+    .login-status { font-size: 13px; font-weight: 600; text-align: center; min-height: 20px; margin-bottom: 8px; color: #4b5563; }
+    .login-status.error { color: #dc2626; }
+    .login-footer { margin-top: 14px; font-size: 13px; color: #6b7280; text-align: center; }
+    .login-footer a { color: #7e41fa; font-weight: 600; text-decoration: none; }
+
+    @media (max-width: 768px) {
+      .login-modal { flex-direction: column; min-height: auto; }
+      .login-left { height: 240px; flex: none; border-radius: 22px 22px 0 0; }
+      .login-right { width: 100%; padding: 28px 24px; border-radius: 0 0 22px 22px; }
+      .speech-bubble { left: 50%; top: 20px; transform: translateX(-50%) scale(0); }
+      .speech-bubble::before { display: none; }
+      .mascots-hidden .speech-bubble { transform: translateX(-50%) scale(1); }
+    }
+  </style>
+</head>
+<body>
+  <main class="login-modal">
+    <a class="modal-close" href="/" aria-label="Back to Maple AI"><i class="ph ph-x"></i></a>
+
+    <div class="login-left">
+      <div class="bg-dots"></div>
+      <div class="sphere s1"></div>
+      <div class="sphere s2"></div>
+
+      <div class="mascots-group" id="mascotContainer">
+        <div class="mascot m-purple">
+          <div class="face f-purple">
+            <div class="eyes">
+              <div class="eye eye-white"><div class="pupil"></div></div>
+              <div class="eye eye-white"><div class="pupil"></div></div>
+            </div>
+            <div class="mouth"></div>
+          </div>
+        </div>
+        <div class="mascot m-black">
+          <div class="face f-black">
+            <div class="eyes">
+              <div class="eye eye-white"><div class="pupil"></div></div>
+              <div class="eye eye-white"><div class="pupil"></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="mascot m-orange">
+          <div class="face f-orange">
+            <div class="eyes">
+              <div class="eye eye-dot"><div class="pupil"></div></div>
+              <div class="eye eye-dot"><div class="pupil"></div></div>
+            </div>
+            <div class="mouth"></div>
+          </div>
+        </div>
+        <div class="mascot m-yellow">
+          <div class="face f-yellow">
+            <div class="eyes">
+              <div class="eye eye-dot"><div class="pupil"></div></div>
+              <div class="eye eye-dot"><div class="pupil"></div></div>
+            </div>
+            <div class="mouth"></div>
+          </div>
+        </div>
+        <div class="speech-bubble">Shhh... I'm not looking! 🥺</div>
+      </div>
+    </div>
+
+    <div class="login-right">
+      <div class="login-header">
+        <i class="ph-fill ph-sparkle login-star"></i>
+        <h1 class="login-title">Welcome back!</h1>
+        <p class="login-subtitle">Sign in to continue your Maple AI &amp; DyslexiAide journey</p>
+      </div>
+
+      <form id="loginForm">
+        <div class="form-group">
+          <label class="form-label" for="emailInput">Email</label>
+          <input type="email" name="email" id="emailInput" class="form-input" placeholder="student@maple.ai" required autocomplete="username">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="passwordInput">Password</label>
+          <input type="password" name="password" id="passwordInput" class="form-input" placeholder="••••••••" required autocomplete="current-password">
+          <button type="button" class="password-toggle" id="togglePassword" aria-label="Show password"><i class="ph ph-eye"></i></button>
+        </div>
+
+        <button type="submit" class="btn-login">Log in</button>
+      </form>
+
+      <button type="button" id="demoLoginBtn" class="btn-demo">
+        ✨ Sign in as Demo Student (Bob) → View Progress
+      </button>
+
+      <p id="loginStatus" class="login-status" aria-live="polite"></p>
+
+      <div class="login-footer">
+        Don't have an account? <a href="/signup">Sign up</a>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const form = document.getElementById('loginForm');
+      const status = document.getElementById('loginStatus');
+      const demoBtn = document.getElementById('demoLoginBtn');
+      const passwordInput = document.getElementById('passwordInput');
+      const togglePassword = document.getElementById('togglePassword');
+      const mascotContainer = document.getElementById('mascotContainer');
+      const eyes = document.querySelectorAll('.eyes');
+
+      const nextUrl = new URLSearchParams(window.location.search).get('next');
+      const signupLink = document.querySelector('.login-footer a');
+      if (signupLink && nextUrl && nextUrl.startsWith('/')) {
+        signupLink.href = `/signup?next=${encodeURIComponent(nextUrl)}`;
+      }
+
+      fetch('/api/me', { credentials: 'same-origin' }).then((r) => r.ok ? r.json() : null).then((d) => {
+        if (d?.user && !d.user.guest) {
+          const dest = d.user.role === 'guardian' ? '/guardian' : (d.user.role === 'doctor' ? '/progress' : '/home');
+          status.innerHTML = '';
+          status.append(document.createTextNode(`Signed in as ${d.user.name} (${d.user.role}). `));
+          const a = document.createElement('a');
+          a.href = dest;
+          a.textContent = 'Continue →';
+          a.style.cssText = 'color:#7e41fa;font-weight:700;text-decoration:none;';
+          status.append(a);
+        }
+      }).catch(() => {});
+
+      document.addEventListener('mousemove', (e) => {
+        if (mascotContainer.classList.contains('mascots-hidden')) return;
+        eyes.forEach((eyeGroup) => {
+          const rect = eyeGroup.getBoundingClientRect();
+          const eyeX = rect.left + rect.width / 2;
+          const eyeY = rect.top + rect.height / 2;
+          const angle = Math.atan2(e.clientY - eyeY, e.clientX - eyeX);
+          const dist = Math.min(5, Math.hypot(e.clientX - eyeX, e.clientY - eyeY) / 20);
+          const x = Math.cos(angle) * dist;
+          const y = Math.sin(angle) * dist;
+          eyeGroup.querySelectorAll('.pupil').forEach((p) => {
+            p.style.transform = `translate(calc(-50% + ${x}px), calc(-50% + ${y}px))`;
+          });
+        });
+      });
+
+      togglePassword.addEventListener('click', () => {
+        const showing = passwordInput.type === 'text';
+        passwordInput.type = showing ? 'password' : 'text';
+        mascotContainer.classList.toggle('mascots-hidden', !showing);
+        togglePassword.innerHTML = showing ? '<i class="ph ph-eye"></i>' : '<i class="ph ph-eye-slash"></i>';
+      });
+
+      demoBtn.addEventListener('click', async () => {
+        demoBtn.disabled = true;
+        status.classList.remove('error');
+        status.textContent = 'Signing in as Bob (Demo)…';
+        try {
+          const r = await fetch('/api/auth/demo', { method: 'POST', credentials: 'same-origin' });
+          const d = await r.json();
+          if (!r.ok) throw Error(d.error || 'Could not sign in as demo.');
+          location.assign('/progress');
+        } catch (error) {
+          status.textContent = error.message;
+          status.classList.add('error');
+          demoBtn.disabled = false;
+        }
+      });
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        status.classList.remove('error');
+        status.textContent = 'Signing in…';
+        try {
+          const response = await fetch('/api/auth/login', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(Object.fromEntries(new FormData(form))),
+          });
+          const data = await response.json();
+          if (!response.ok) throw Error(data.error);
+          if (nextUrl && nextUrl.startsWith('/')) location.assign(nextUrl);
+          else if (data.user.role === 'doctor') location.assign('/progress');
+          else if (data.user.role === 'guardian') location.assign('/guardian');
+          else {
+            const consent = await fetch('/api/consent/status', { credentials: 'same-origin' }).then((r) => r.json());
+            location.assign(consent.accepted ? '/home' : '/consent');
+          }
+        } catch (error) {
+          status.textContent = error.message;
+          status.classList.add('error');
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

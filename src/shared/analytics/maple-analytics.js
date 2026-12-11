@@ -95,6 +95,10 @@ const MapleAnalytics = (() => {
         try {
           await jsonFetch('/api/activity/events', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(queued.item), keepalive: queued.beacon });
           state.queue.shift(); saveQueue();
+          try {
+            if (typeof BroadcastChannel !== 'undefined') new BroadcastChannel('maple-progress').postMessage({ at: Date.now() });
+            localStorage.setItem('maple_progress_ping', String(Date.now()));
+          } catch (_) {}
         } catch (error) {
           if (error.status && error.status < 500 && error.status !== 429) {
             state.queue.shift(); saveQueue();

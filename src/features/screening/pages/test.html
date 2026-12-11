@@ -1,0 +1,815 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Screening Activity | DyslexiAide</title>
+  <link rel="stylesheet" href="screening.css">
+  <script defer src="/@shared/ui/mascot-addi.js"></script>
+  <script defer src="screening-a11y.js"></script>
+</head>
+<body class="screening-body">
+  <main class="scr-shell">
+    <header class="scr-header">
+      <a class="scr-brand" href="/screen">← Screening Hub</a>
+      <nav class="scr-nav" aria-label="Activity controls">
+        <button id="dyslexia-toggle" type="button" class="scr-btn secondary" style="min-height:40px;padding:0.4rem 0.85rem;" aria-pressed="false">Dyslexia Mode</button>
+        <button id="soundToggle" type="button" class="scr-btn secondary" style="min-height:40px;padding:0.4rem 0.85rem;" aria-pressed="true">Sound: On</button>
+        <button id="pauseBtn" type="button" class="scr-btn secondary" style="min-height:40px;padding:0.4rem 0.85rem;" hidden>Pause / Take a Break</button>
+      </nav>
+    </header>
+
+    <section id="checkinCard" class="scr-card" aria-labelledby="testTitle">
+      <div class="scr-mascot-row" id="addiCompanion" data-pose="study">
+        <img class="scr-mascot-avatar" src="/@shared/assets/boy_listening.png" alt="Addi mascot">
+        <div>
+          <span class="scr-pill" id="testMinutes">3–5 min</span>
+          <h1 id="testTitle" style="margin:0.35rem 0 0.25rem;font-size:1.5rem;">Loading activity...</h1>
+          <p data-addi-message style="margin:0;">First we'll do 2 quick practice turns together. Take your time!</p>
+        </div>
+      </div>
+
+      <div id="moodEnergyBox">
+        <h2 style="font-size:1.1rem;margin-top:0;">How are you feeling right now? (One tap)</h2>
+        <div style="margin-bottom:0.85rem;">
+          <span style="font-weight:700;display:block;margin-bottom:0.35rem;">Mood:</span>
+          <div id="moodBtns" style="display:flex;flex-wrap:wrap;gap:0.5rem;"></div>
+        </div>
+        <div style="margin-bottom:1.1rem;">
+          <span style="font-weight:700;display:block;margin-bottom:0.35rem;">Energy:</span>
+          <div id="energyBtns" style="display:flex;flex-wrap:wrap;gap:0.5rem;"></div>
+        </div>
+        <div style="margin-bottom:1.1rem;padding:0.85rem 1rem;background:#f8faff;border-radius:16px;border:1px solid #cbd5e1;">
+          <label style="display:flex;align-items:flex-start;gap:0.6rem;cursor:pointer;font-weight:600;">
+            <input type="checkbox" id="cameraOptIn" style="margin-top:0.25rem;transform:scale(1.2);">
+            <span>
+              <strong>Optional Camera Reaction Helper:</strong> Allow your camera to measure focus &amp; reaction pauses locally on your device.
+              <span style="display:block;font-size:0.86rem;color:var(--scr-muted);font-weight:500;">No video or photos are ever saved or uploaded — only simple focus numbers are recorded.</span>
+            </span>
+          </label>
+          <p id="cameraStatus" style="margin:0.4rem 0 0;font-size:0.88rem;color:var(--scr-muted);"></p>
+        </div>
+        <button id="startActivityBtn" type="button" class="scr-btn">Start 2-Item Practice</button>
+        <p id="checkinStatus" role="status" aria-live="polite" style="font-weight:600;"></p>
+      </div>
+    </section>
+
+    <section id="playCard" class="scr-card" hidden aria-live="polite">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.75rem;">
+        <span class="scr-pill" id="phasePill">Practice 1 of 2</span>
+        <span id="encourageMsg" style="font-weight:600;color:var(--scr-muted);"></span>
+      </div>
+
+      <div id="fatigueBanner" class="scr-banner-warn" hidden>
+        <strong>Time for a quick stretch?</strong> You have been working steadily! You can take a break and resume anytime.
+        <button id="takeBreakBtn" type="button" class="scr-btn calm" style="margin-left:0.5rem;min-height:38px;">Pause &amp; Save</button>
+      </div>
+
+      <div id="stageArea"></div>
+      <div style="margin-top:1.25rem;display:flex;justify-content:flex-end;">
+        <button id="skipItemBtn" type="button" class="scr-btn secondary" style="min-height:40px;padding:0.4rem 1rem;font-size:0.9rem;">Skip Question →</button>
+      </div>
+    </section>
+
+    <section id="pauseCard" class="scr-card" hidden>
+      <h2>Activity Paused</h2>
+      <p>Your progress so far has been saved safely. Come back whenever you feel ready!</p>
+      <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
+        <button id="resumeBtn" type="button" class="scr-btn">Resume Activity</button>
+        <a href="/screen" class="scr-btn secondary">Back to Screening Hub</a>
+      </div>
+    </section>
+
+    <section id="doneCard" class="scr-card" hidden>
+      <h2>Awesome effort!</h2>
+      <p>Thank you for completing this activity. Every game helps us understand how you learn best.</p>
+      <div style="display:flex;gap:0.75rem;flex-wrap:wrap;margin-top:1rem;">
+        <a href="/screen" class="scr-btn">Choose Next Game</a>
+        <a href="/screen/result" class="scr-btn secondary">View Results</a>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+      const $ = (s) => document.querySelector(s);
+      const pathParts = window.location.pathname.split('/').filter(Boolean);
+      const testKey = decodeURIComponent(pathParts[pathParts.length - 1] || 'phonological');
+      const params = new URLSearchParams(window.location.search);
+      const ageBand = params.get('ageBand') || (() => { try { return localStorage.getItem('screening_age_band') || '7-8'; } catch (_) { return '7-8'; } })();
+
+      let soundOn = true;
+      let moodBefore = 4;
+      let energyBefore = 4;
+      let sessionId = null;
+      let practiceItems = [];
+      let mainItems = [];
+      let phase = 'practice'; // 'practice' | 'main'
+      let idx = 0;
+      let itemStartMs = 0;
+      let firstActionMs = null;
+      let activityStartMs = 0;
+      let slowStreak = 0;
+
+      const QUEUE_KEY = 'screening_offline_trials_v1';
+      const SEEN_KEY = 'screening_seen_items_v1';
+
+      // Local-only camera reaction & focus analyzer (never uploads frames)
+      let camStream = null;
+      let camTimer = null;
+      let camPrevFrame = null;
+      let camMotionSamples = [];
+      let camAttentionShifts = 0;
+
+      function startLocalCameraAnalyzer() {
+        if (!navigator.mediaDevices?.getUserMedia) return;
+        const video = document.createElement('video');
+        video.playsInline = true;
+        video.muted = true;
+        const canvas = document.createElement('canvas');
+        canvas.width = 64;
+        canvas.height = 48;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+        navigator.mediaDevices.getUserMedia({ video: { width: 160, height: 120 }, audio: false })
+          .then((stream) => {
+            camStream = stream;
+            video.srcObject = stream;
+            video.play().catch(() => {});
+            $('#cameraStatus').textContent = 'Camera focus helper active (on-device only).';
+            camTimer = setInterval(() => {
+              if (video.readyState < 2) return;
+              ctx.drawImage(video, 0, 0, 64, 48);
+              const data = ctx.getImageData(0, 0, 64, 48).data;
+              if (camPrevFrame) {
+                let diff = 0;
+                for (let i = 0; i < data.length; i += 16) {
+                  diff += Math.abs(data[i] - camPrevFrame[i]);
+                }
+                const normMotion = diff / (data.length / 16);
+                camMotionSamples.push(normMotion);
+                if (normMotion > 28) camAttentionShifts++;
+              }
+              camPrevFrame = new Uint8ClampedArray(data);
+            }, 600);
+          })
+          .catch(() => {
+            $('#cameraStatus').textContent = 'Camera unavailable — continuing without camera helper.';
+          });
+      }
+
+      function stopLocalCameraAnalyzer() {
+        if (camTimer) clearInterval(camTimer);
+        if (camStream) camStream.getTracks().forEach((t) => t.stop());
+        camTimer = null;
+        camStream = null;
+      }
+
+      function popItemCameraMetrics() {
+        if (!camMotionSamples.length) return null;
+        const avg = camMotionSamples.reduce((a, b) => a + b, 0) / camMotionSamples.length;
+        const shifts = camAttentionShifts;
+        camMotionSamples = [];
+        camAttentionShifts = 0;
+        return { motionIndex: Number(avg.toFixed(2)), attentionShifts: shifts };
+      }
+
+      function markItemSeen(id) {
+        try {
+          const seen = JSON.parse(localStorage.getItem(SEEN_KEY) || '[]');
+          if (!seen.includes(id)) {
+            seen.push(id);
+            localStorage.setItem(SEEN_KEY, JSON.stringify(seen.slice(-200)));
+          }
+        } catch (_) {}
+      }
+
+      async function api(url, opts = {}) {
+        const res = await fetch(url, {
+          credentials: 'same-origin',
+          ...opts,
+          headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Request failed');
+        return data;
+      }
+
+      function speak(text) {
+        if (!soundOn || !('speechSynthesis' in window) || !text) return;
+        try {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(text);
+          u.rate = 0.9;
+          window.speechSynthesis.speak(u);
+        } catch (_) {}
+      }
+
+      async function saveTrialWithRetry(payload) {
+        if (phase === 'practice') return; // Practice rounds are not scored
+        try {
+          await api('/api/screening/trials', { method: 'POST', body: JSON.stringify(payload) });
+          try {
+            if (typeof BroadcastChannel !== 'undefined') new BroadcastChannel('maple-progress').postMessage({ at: Date.now() });
+            localStorage.setItem('maple_progress_ping', String(Date.now()));
+          } catch (_) {}
+        } catch (_) {
+          try {
+            const q = JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]');
+            q.push(payload);
+            localStorage.setItem(QUEUE_KEY, JSON.stringify(q));
+          } catch (_) {}
+        }
+      }
+
+      async function flushOfflineQueue() {
+        try {
+          const q = JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]');
+          if (!q.length) return;
+          const remaining = [];
+          for (const item of q) {
+            try { await api('/api/screening/trials', { method: 'POST', body: JSON.stringify(item) }); }
+            catch (_) { remaining.push(item); }
+          }
+          localStorage.setItem(QUEUE_KEY, JSON.stringify(remaining));
+        } catch (_) {}
+      }
+
+      function renderRatingButtons(containerId, initialVal, onSelect) {
+        const labels = ['1 Low', '2 Tired', '3 Okay', '4 Good', '5 Great'];
+        const box = $(containerId);
+        box.replaceChildren();
+        labels.forEach((lbl, i) => {
+          const val = i + 1;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'scr-option-btn';
+          btn.style.cssText = 'min-height:44px;padding:0.45rem 0.85rem;font-size:0.9rem;';
+          btn.textContent = lbl;
+          btn.setAttribute('aria-pressed', String(val === initialVal));
+          btn.addEventListener('click', () => {
+            onSelect(val);
+            box.querySelectorAll('button').forEach((b, j) => b.setAttribute('aria-pressed', String(j + 1 === val)));
+          });
+          box.append(btn);
+        });
+      }
+
+      function markFirstAction() {
+        if (firstActionMs === null) firstActionMs = Date.now() - itemStartMs;
+      }
+
+      async function recordAndAdvance({ itemId, prompt, response, correct, errorType = 'none', asrScored = 0, targetWord = null, phoneticVariants = null }) {
+        const responseMs = Date.now() - itemStartMs;
+        const hesitationMs = firstActionMs ?? responseMs;
+        if (responseMs > 15000) slowStreak++;
+        else slowStreak = 0;
+
+        if ((Date.now() - activityStartMs > 5 * 60 * 1000 || slowStreak >= 3) && phase === 'main') {
+          $('#fatigueBanner').hidden = false;
+        }
+
+        const list = phase === 'practice' ? practiceItems : mainItems;
+        const isLastMain = phase === 'main' && idx === list.length - 1;
+
+        const camMetrics = phase === 'main' ? popItemCameraMetrics() : null;
+        if (phase === 'main') markItemSeen(itemId);
+        const payloadResponse = camMetrics
+          ? JSON.stringify({ value: response, camera: camMetrics })
+          : (typeof response === 'string' ? response : JSON.stringify(response));
+
+        await saveTrialWithRetry({
+          sessionId,
+          testKey,
+          itemId,
+          prompt,
+          response: payloadResponse,
+          correct,
+          responseMs,
+          hesitationMs,
+          attempts: 1,
+          errorType,
+          asrScored,
+          targetWord,
+          phoneticVariants,
+          testCompleted: isLastMain,
+        });
+
+        $('#encourageMsg').textContent = phase === 'practice'
+          ? 'Nice try! Let’s keep going.'
+          : 'Thanks, let’s try the next one!';
+
+        idx++;
+        if (idx >= list.length) {
+          if (phase === 'practice') {
+            phase = 'main';
+            idx = 0;
+            renderCurrentItem();
+          } else {
+            stopLocalCameraAnalyzer();
+            await api(`/api/screening/sessions/${sessionId}`, { method: 'PATCH', body: JSON.stringify({ status: 'completed' }) }).catch(() => {});
+            $('#playCard').hidden = true;
+            $('#pauseBtn').hidden = true;
+            $('#doneCard').hidden = false;
+          }
+        } else {
+          renderCurrentItem();
+        }
+      }
+
+      function renderCurrentItem() {
+        const list = phase === 'practice' ? practiceItems : mainItems;
+        const item = list[idx];
+        itemStartMs = Date.now();
+        firstActionMs = null;
+        $('#phasePill').textContent = phase === 'practice'
+          ? `Practice ${idx + 1} of ${list.length}`
+          : `Item ${idx + 1} of ${list.length}`;
+
+        const stage = $('#stageArea');
+        stage.replaceChildren();
+
+        // 1. Phonological or Orthographic (multiple-choice)
+        if (testKey === 'phonological' || testKey === 'orthographic') {
+          const h2 = document.createElement('h2');
+          h2.textContent = item.prompt;
+          stage.append(h2);
+          if (item.speech) {
+            const replay = document.createElement('button');
+            replay.type = 'button';
+            replay.className = 'scr-btn secondary';
+            replay.textContent = '🔊 Replay Sound';
+            replay.onclick = () => { markFirstAction(); speak(item.speech); };
+            stage.append(replay);
+            speak(item.speech);
+          }
+          const grid = document.createElement('div');
+          grid.className = 'scr-option-grid';
+          item.options.forEach((opt, i) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'scr-option-btn';
+            btn.textContent = opt;
+            btn.onclick = () => {
+              markFirstAction();
+              const isCorrect = i === item.answerIndex;
+              const errType = !isCorrect && item.reversalTarget ? 'reversal' : (isCorrect ? 'none' : 'incorrect');
+              recordAndAdvance({ itemId: item.id, prompt: item.prompt, response: opt, correct: isCorrect, errorType: errType });
+            };
+            grid.append(btn);
+          });
+          stage.append(grid);
+          return;
+        }
+
+        // 2. Nonword reading (SpeechRecognition + self-check fallback)
+        if (testKey === 'nonword') {
+          const h2 = document.createElement('h2');
+          h2.textContent = 'Read this made-up word aloud:';
+          const wordBox = document.createElement('div');
+          wordBox.style.cssText = 'font-size:2.4rem;font-weight:800;text-align:center;padding:1.25rem;background:#f8faff;border-radius:18px;margin:0.75rem 0;';
+          wordBox.textContent = item.word;
+          const micNote = document.createElement('p');
+          micNote.style.color = 'var(--scr-muted)';
+          micNote.textContent = 'If you use the microphone, your browser only listens to check the word and does not save audio.';
+          stage.append(h2, wordBox, micNote);
+
+          const actions = document.createElement('div');
+          actions.style.cssText = 'display:flex;flex-wrap:wrap;gap:0.75rem;margin-top:0.75rem;';
+
+          const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+          if (SpeechRec) {
+            const micBtn = document.createElement('button');
+            micBtn.type = 'button';
+            micBtn.className = 'scr-btn';
+            micBtn.textContent = '🎤 Listen to Me Read';
+            const asrOut = document.createElement('p');
+            micBtn.onclick = () => {
+              markFirstAction();
+              const rec = new SpeechRec();
+              rec.lang = 'en-US';
+              rec.interimResults = false;
+              asrOut.textContent = 'Listening...';
+              rec.onresult = (ev) => {
+                const spoken = (ev.results[0]?.[0]?.transcript || '').trim().toLowerCase();
+                const accepted = (item.acceptVariants || [item.word]).some((v) => spoken.includes(v.toLowerCase()));
+                recordAndAdvance({ itemId: item.id, prompt: item.prompt, response: spoken || '(no speech)', correct: accepted, asrScored: 1, errorType: accepted ? 'none' : 'asr_mismatch' });
+              };
+              rec.onerror = () => { asrOut.textContent = 'Microphone unavailable — use the buttons below instead!'; };
+              rec.start();
+            };
+            actions.append(micBtn, asrOut);
+          }
+
+          const selfOk = document.createElement('button');
+          selfOk.type = 'button';
+          selfOk.className = 'scr-btn calm';
+          selfOk.textContent = 'I read it smoothly';
+          selfOk.onclick = () => { markFirstAction(); recordAndAdvance({ itemId: item.id, prompt: item.prompt, response: 'self_ok', correct: true }); };
+
+          const selfHard = document.createElement('button');
+          selfHard.type = 'button';
+          selfHard.className = 'scr-btn secondary';
+          selfHard.textContent = 'It was tricky / skipped';
+          selfHard.onclick = () => { markFirstAction(); recordAndAdvance({ itemId: item.id, prompt: item.prompt, response: 'self_tricky', correct: false, errorType: 'decoding_difficulty' }); };
+
+          actions.append(selfOk, selfHard);
+          stage.append(actions);
+          return;
+        }
+
+        // 3. RAN (Rapid Automatized Naming)
+        if (testKey === 'ran') {
+          const h2 = document.createElement('h2');
+          h2.textContent = item.prompt;
+          const grid = document.createElement('div');
+          grid.className = 'scr-ran-grid';
+          let tapped = 0;
+          item.grid.forEach((cell) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'scr-ran-cell';
+            if (item.kind === 'colours') {
+              btn.style.backgroundColor = cell;
+              btn.style.color = cell === 'yellow' ? '#25324a' : '#fff';
+            }
+            btn.textContent = cell;
+            btn.onclick = () => {
+              markFirstAction();
+              if (!btn.classList.contains('done')) {
+                btn.classList.add('done');
+                tapped++;
+              }
+            };
+            grid.append(btn);
+          });
+          const doneBtn = document.createElement('button');
+          doneBtn.type = 'button';
+          doneBtn.className = 'scr-btn';
+          doneBtn.textContent = 'Done Naming All';
+          doneBtn.onclick = () => {
+            markFirstAction();
+            recordAndAdvance({ itemId: item.id, prompt: item.prompt, response: `tapped:${tapped}/${item.grid.length}`, correct: true });
+          };
+          stage.append(h2, grid, doneBtn);
+          return;
+        }
+
+        // 4. Spelling from dictation
+        if (testKey === 'spelling') {
+          const h2 = document.createElement('h2');
+          h2.textContent = item.prompt;
+          const replay = document.createElement('button');
+          replay.type = 'button';
+          replay.className = 'scr-btn secondary';
+          replay.textContent = '🔊 Hear Word Again';
+          replay.onclick = () => { markFirstAction(); speak(item.speech); };
+          speak(item.speech);
+
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.autocomplete = 'off';
+          input.spellcheck = false;
+          input.placeholder = 'Type the word here...';
+          input.style.cssText = 'display:block;width:100%;max-width:340px;min-height:52px;padding:0.65rem 1rem;font-size:1.25rem;border-radius:14px;border:2px solid #cbd5e1;margin:1rem 0;';
+          input.addEventListener('input', markFirstAction);
+
+          const submit = document.createElement('button');
+          submit.type = 'button';
+          submit.className = 'scr-btn';
+          submit.textContent = 'Submit Word';
+          submit.onclick = () => {
+            markFirstAction();
+            recordAndAdvance({
+              itemId: item.id,
+              prompt: `[${item.isRegular ? 'regular' : 'irregular'}] ${item.word}`,
+              response: input.value.trim(),
+              correct: null, // server classifies errorType & correctness
+              targetWord: item.word,
+              phoneticVariants: item.phoneticVariants || [],
+            });
+          };
+          stage.append(h2, replay, input, submit);
+          return;
+        }
+
+        // 5. Passage reading & comprehension
+        if (testKey === 'passage') {
+          const h2 = document.createElement('h2');
+          h2.textContent = `${item.title} (${item.level})`;
+          const rulerBtn = document.createElement('button');
+          rulerBtn.type = 'button';
+          rulerBtn.className = 'scr-btn secondary';
+          rulerBtn.textContent = 'Toggle Reading Ruler';
+          const box = document.createElement('div');
+          box.className = 'scr-reading-box';
+          box.textContent = item.text;
+          const ruler = document.createElement('div');
+          ruler.className = 'scr-ruler';
+          ruler.style.top = '1.2em';
+          ruler.hidden = true;
+          box.append(ruler);
+          box.addEventListener('mousemove', (e) => {
+            if (ruler.hidden) return;
+            const rect = box.getBoundingClientRect();
+            ruler.style.top = `${Math.max(8, Math.min(rect.height - 40, e.clientY - rect.top - 16))}px`;
+          });
+          rulerBtn.onclick = () => { ruler.hidden = !ruler.hidden; };
+
+          const qWrap = document.createElement('div');
+          qWrap.hidden = true;
+          const finishRead = document.createElement('button');
+          finishRead.type = 'button';
+          finishRead.className = 'scr-btn';
+          finishRead.style.marginTop = '1rem';
+          finishRead.textContent = 'I Finished Reading';
+          let readEndMs = null;
+
+          finishRead.onclick = () => {
+            markFirstAction();
+            readEndMs = Date.now();
+            finishRead.hidden = true;
+            qWrap.hidden = false;
+            qWrap.replaceChildren();
+            const q = item.questions[0];
+            const qh = document.createElement('h3');
+            qh.textContent = q.prompt;
+            const grid = document.createElement('div');
+            grid.className = 'scr-option-grid';
+            q.options.forEach((opt, i) => {
+              const b = document.createElement('button');
+              b.type = 'button';
+              b.className = 'scr-option-btn';
+              b.textContent = opt;
+              b.onclick = () => {
+                const readSec = Math.max(1, (readEndMs - itemStartMs) / 1000);
+                const wpm = Math.round((item.wordCount / readSec) * 60);
+                recordAndAdvance({
+                  itemId: item.id,
+                  prompt: item.title,
+                  response: JSON.stringify({ answer: opt, wpm }),
+                  correct: i === q.answerIndex,
+                });
+              };
+              grid.append(b);
+            });
+            qWrap.append(qh, grid);
+          };
+
+          stage.append(h2, rulerBtn, box, finishRead, qWrap);
+          return;
+        }
+
+        // 6. Working Memory
+        if (testKey === 'working_memory') {
+          const h2 = document.createElement('h2');
+          h2.textContent = item.prompt;
+          const preview = document.createElement('div');
+          preview.style.cssText = 'font-size:2rem;font-weight:800;padding:1.25rem;background:#f8faff;border-radius:18px;text-align:center;margin:0.75rem 0;';
+          const seqText = item.sequence ? item.sequence.join('  ') : item.words.join('  •  ');
+          preview.textContent = seqText;
+          const recallArea = document.createElement('div');
+          recallArea.hidden = true;
+
+          stage.append(h2, preview, recallArea);
+
+          setTimeout(() => {
+            preview.textContent = 'Now your turn!';
+            recallArea.hidden = false;
+            if (item.subtype === 'digit_forward' || item.subtype === 'digit_backward') {
+              const input = document.createElement('input');
+              input.type = 'text';
+              input.placeholder = 'Type digits (e.g. 37)';
+              input.style.cssText = 'display:block;width:100%;max-width:280px;min-height:50px;padding:0.6rem;font-size:1.25rem;border-radius:14px;border:2px solid #cbd5e1;margin:0.75rem 0;';
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'scr-btn';
+              btn.textContent = 'Check';
+              btn.onclick = () => {
+                markFirstAction();
+                const expected = item.subtype === 'digit_backward' ? [...item.sequence].reverse().join('') : item.sequence.join('');
+                const cleaned = input.value.replace(/\D/g, '');
+                recordAndAdvance({ itemId: item.id, prompt: item.prompt, response: cleaned, correct: cleaned === expected });
+              };
+              recallArea.append(input, btn);
+            } else {
+              const targetSeq = item.sequence || item.words;
+              const picked = [];
+              const status = document.createElement('p');
+              status.textContent = 'Selected: (none)';
+              const grid = document.createElement('div');
+              grid.className = 'scr-option-grid';
+              (item.choices || []).forEach((c) => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'scr-option-btn';
+                b.textContent = c;
+                b.onclick = () => {
+                  markFirstAction();
+                  picked.push(c);
+                  status.textContent = `Selected: ${picked.join(' ')}`;
+                };
+                grid.append(b);
+              });
+              const done = document.createElement('button');
+              done.type = 'button';
+              done.className = 'scr-btn';
+              done.textContent = 'Submit Selection';
+              done.onclick = () => {
+                const ok = item.subtype === 'shape_sequence'
+                  ? JSON.stringify(picked) === JSON.stringify(targetSeq)
+                  : targetSeq.every((w) => picked.includes(w)) && picked.length === targetSeq.length;
+                recordAndAdvance({ itemId: item.id, prompt: item.prompt, response: picked.join(','), correct: ok });
+              };
+              recallArea.append(status, grid, done);
+            }
+          }, 2600);
+          return;
+        }
+
+        // 7. Visual-motor & Number sense
+        if (testKey === 'visual_motor_number') {
+          const h2 = document.createElement('h2');
+          h2.textContent = item.prompt;
+          stage.append(h2);
+
+          if (item.subtype === 'copy_shape') {
+            const canvas = document.createElement('canvas');
+            canvas.width = 280;
+            canvas.height = 200;
+            canvas.className = 'scr-canvas-wrap';
+            const ctx = canvas.getContext('2d');
+            ctx.lineWidth = 4;
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = '#25324a';
+            let drawing = false;
+            let points = [];
+            let strokeStart = null;
+
+            const addPt = (e) => {
+              const r = canvas.getBoundingClientRect();
+              const x = (e.clientX ?? e.touches?.[0]?.clientX) - r.left;
+              const y = (e.clientY ?? e.touches?.[0]?.clientY) - r.top;
+              points.push({ x, y, t: Date.now() });
+              return { x, y };
+            };
+            canvas.addEventListener('pointerdown', (e) => {
+              markFirstAction();
+              if (!strokeStart) strokeStart = Date.now();
+              drawing = true;
+              const p = addPt(e);
+              ctx.beginPath();
+              ctx.moveTo(p.x, p.y);
+            });
+            canvas.addEventListener('pointermove', (e) => {
+              if (!drawing) return;
+              const p = addPt(e);
+              ctx.lineTo(p.x, p.y);
+              ctx.stroke();
+            });
+            window.addEventListener('pointerup', () => { drawing = false; });
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'scr-btn';
+            btn.style.display = 'block';
+            btn.style.marginTop = '0.75rem';
+            btn.textContent = 'Done Drawing';
+            btn.onclick = () => {
+              const strokeMs = strokeStart ? Date.now() - strokeStart : 0;
+              const hasEnoughPoints = points.length >= 8;
+              recordAndAdvance({
+                itemId: item.id,
+                prompt: item.prompt,
+                response: JSON.stringify({ subtype: 'copy_shape', points: points.length, strokeMs }),
+                correct: hasEnoughPoints,
+              });
+            };
+            stage.append(canvas, btn);
+          } else if (item.subtype === 'number_line') {
+            const slider = document.createElement('input');
+            slider.type = 'range';
+            slider.min = item.min;
+            slider.max = item.max;
+            slider.value = Math.round((item.min + item.max) / 2);
+            slider.style.cssText = 'width:100%;max-width:420px;margin:1rem 0;';
+            const valLabel = document.createElement('p');
+            valLabel.style.fontWeight = '700';
+            valLabel.textContent = `Selected: ${slider.value}`;
+            slider.oninput = () => { markFirstAction(); valLabel.textContent = `Selected: ${slider.value}`; };
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'scr-btn';
+            btn.textContent = 'Place on Line';
+            btn.onclick = () => {
+              const diff = Math.abs(Number(slider.value) - item.target);
+              recordAndAdvance({
+                itemId: item.id,
+                prompt: item.prompt,
+                response: JSON.stringify({ subtype: 'number_line', value: Number(slider.value), target: item.target }),
+                correct: diff <= (item.tolerance || 10),
+              });
+            };
+            stage.append(slider, valLabel, btn);
+          } else {
+            const grid = document.createElement('div');
+            grid.className = 'scr-option-grid';
+            item.options.forEach((opt, i) => {
+              const b = document.createElement('button');
+              b.type = 'button';
+              b.className = 'scr-option-btn';
+              b.textContent = opt;
+              b.onclick = () => {
+                markFirstAction();
+                recordAndAdvance({
+                  itemId: item.id,
+                  prompt: item.prompt,
+                  response: JSON.stringify({ subtype: item.subtype, choice: opt }),
+                  correct: i === item.answerIndex,
+                });
+              };
+              grid.append(b);
+            });
+            stage.append(grid);
+          }
+        }
+      }
+
+      $('#soundToggle').addEventListener('click', () => {
+        soundOn = !soundOn;
+        $('#soundToggle').textContent = soundOn ? 'Sound: On' : 'Sound: Off';
+        $('#soundToggle').setAttribute('aria-pressed', String(soundOn));
+      });
+
+      $('#pauseBtn').addEventListener('click', async () => {
+        if (sessionId) await api(`/api/screening/sessions/${sessionId}`, { method: 'PATCH', body: JSON.stringify({ status: 'paused' }) }).catch(() => {});
+        $('#playCard').hidden = true;
+        $('#pauseCard').hidden = false;
+      });
+
+      $('#takeBreakBtn').addEventListener('click', () => $('#pauseBtn').click());
+
+      $('#skipItemBtn').addEventListener('click', () => {
+        const list = phase === 'practice' ? practiceItems : mainItems;
+        const item = list[idx];
+        if (!item) return;
+        recordAndAdvance({
+          itemId: item.id,
+          prompt: item.prompt || item.title || item.word || testKey,
+          response: 'skipped',
+          correct: null,
+          errorType: 'skipped',
+        });
+      });
+
+      $('#resumeBtn').addEventListener('click', async () => {
+        if (sessionId) await api(`/api/screening/sessions/${sessionId}`, { method: 'PATCH', body: JSON.stringify({ status: 'active' }) }).catch(() => {});
+        $('#pauseCard').hidden = true;
+        $('#playCard').hidden = false;
+        itemStartMs = Date.now();
+      });
+
+      $('#startActivityBtn').addEventListener('click', async () => {
+        try {
+          const sess = await api('/api/screening/sessions', {
+            method: 'POST',
+            body: JSON.stringify({ ageBand, moodBefore, energyBefore }),
+          });
+          sessionId = sess.session.id;
+          activityStartMs = Date.now();
+          if ($('#cameraOptIn')?.checked) startLocalCameraAnalyzer();
+          $('#checkinCard').hidden = true;
+          $('#playCard').hidden = false;
+          $('#pauseBtn').hidden = false;
+          renderCurrentItem();
+        } catch (err) {
+          $('#checkinStatus').textContent = err.message;
+        }
+      });
+
+      document.addEventListener('DOMContentLoaded', async () => {
+        window.ScreeningA11y?.loadAndApplyA11y();
+        flushOfflineQueue();
+        renderRatingButtons('#moodBtns', moodBefore, (v) => { moodBefore = v; });
+        renderRatingButtons('#energyBtns', energyBefore, (v) => { energyBefore = v; });
+        try {
+          let exclude = '';
+          try {
+            const seen = JSON.parse(localStorage.getItem(SEEN_KEY) || '[]');
+            if (seen.length) exclude = `&exclude=${encodeURIComponent(seen.join(','))}`;
+          } catch (_) {}
+          const data = await api(`/api/screening/tests/${encodeURIComponent(testKey)}/items?ageBand=${encodeURIComponent(ageBand)}${exclude}`);
+          $('#testTitle').textContent = data.test?.title || testKey;
+          $('#testMinutes').textContent = data.test?.minutes || '3–5 min';
+          practiceItems = data.practice || [];
+          mainItems = data.items || [];
+        } catch (err) {
+          $('#checkinStatus').textContent = err.message;
+          $('#startActivityBtn').disabled = true;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

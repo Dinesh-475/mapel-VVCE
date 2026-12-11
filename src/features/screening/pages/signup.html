@@ -1,11 +1,141 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Create account | DyslexiAide</title><link rel="stylesheet" href="/@shared/styles/portal.css"></head>
-<body><main><header><a class="brand" href="/home">DyslexiAide</a><nav><a href="/login">Sign in</a><a href="/screen">Reading check-in</a></nav></header>
-<section class="card"><h1>Create your account</h1><p>Choose the portal that fits you. Students need guardian consent before screening results can be saved.</p>
-<form id="signup"><label for="name">Name</label><input id="name" name="name" required maxlength="80" autocomplete="name"><label for="email">Email</label><input id="email" name="email" type="email" required autocomplete="email"><label for="password">Password (10 characters or more)</label><input id="password" name="password" type="password" required minlength="10" autocomplete="new-password"><label for="role">Account type</label><select id="role" name="role"><option value="student">Student</option><option value="guardian">Guardian</option><option value="doctor">Doctor</option></select><div id="inviteField"><label for="inviteCode">Invite code <span id="inviteRequired">(required for guardians)</span></label><input id="inviteCode" name="inviteCode" autocomplete="one-time-code"></div><button type="submit">Create account</button></form>
-<p id="signupStatus" class="status" aria-live="polite"></p><p class="disclaimer">This platform supports screening and learning. It does not replace a clinical diagnosis.</p></section>
-<script>
-const form=document.querySelector('#signup'),role=document.querySelector('#role'),code=document.querySelector('#inviteCode'),status=document.querySelector('#signupStatus');
-function syncInvite(){const guardian=role.value==='guardian';code.required=guardian;document.querySelector('#inviteRequired').textContent=guardian?'(required: ask the student for a code)':'(optional; use a code if you have one)'}role.addEventListener('change',syncInvite);syncInvite();
-form.addEventListener('submit',async event=>{event.preventDefault();status.textContent='Creating your account…';try{const response=await fetch('/api/auth/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(form)))});const data=await response.json();if(!response.ok)throw Error(data.error);if(data.user.role==='doctor')location.assign('/doctor');else if(data.user.role==='guardian')location.assign('/guardian');else location.assign('/consent')}catch(error){status.textContent=error.message;status.classList.add('error')}});
-</script></main></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Create Account | DyslexiAide</title>
+  <link rel="stylesheet" href="/@shared/styles/style.css">
+  <link rel="stylesheet" href="screening.css">
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <script defer src="screening-a11y.js"></script>
+</head>
+<body class="screening-body">
+  <main class="scr-shell" style="max-width:760px;">
+    <header class="scr-header">
+      <a class="scr-brand" href="/home">DyslexiAide</a>
+      <nav class="scr-nav" aria-label="Signup navigation">
+        <button class="btn-dyslexia" id="dyslexia-toggle" type="button" aria-pressed="false" style="min-height:40px;padding:0.4rem 0.85rem;">
+          <i class="ph ph-text-aa"></i> Dyslexia Mode
+        </button>
+        <a href="/login">Sign In</a>
+        <a href="/screen">Screening Hub</a>
+      </nav>
+    </header>
+
+    <section class="scr-card" aria-labelledby="signupTitle">
+      <div class="scr-mascot-row" style="margin-bottom:1.25rem;">
+        <img class="scr-mascot-avatar" src="/@shared/assets/boy_reading.png" alt="Addi mascot">
+        <div>
+          <span class="scr-pill">Join DyslexiAide</span>
+          <h1 id="signupTitle" style="margin:0.35rem 0 0.2rem;font-size:1.55rem;">Create your account</h1>
+          <p style="margin:0;">Choose Student or Guardian. Learners under 18 connect with a guardian before saving screening results.</p>
+        </div>
+      </div>
+
+      <form id="signup" style="display:grid;gap:0.95rem;">
+        <div>
+          <label for="name" style="display:block;font-weight:700;margin-bottom:0.35rem;">Full Name</label>
+          <input id="name" name="name" required maxlength="80" autocomplete="name" placeholder="Your name" style="width:100%;min-height:48px;padding:0.6rem 0.9rem;border-radius:14px;border:1px solid #cbd5e1;font-size:1rem;">
+        </div>
+
+        <div>
+          <label for="email" style="display:block;font-weight:700;margin-bottom:0.35rem;">Email</label>
+          <input id="email" name="email" type="email" required autocomplete="email" placeholder="you@example.com" style="width:100%;min-height:48px;padding:0.6rem 0.9rem;border-radius:14px;border:1px solid #cbd5e1;font-size:1rem;">
+        </div>
+
+        <div>
+          <label for="password" style="display:block;font-weight:700;margin-bottom:0.35rem;">Password (10 characters or more)</label>
+          <input id="password" name="password" type="password" required minlength="10" autocomplete="new-password" placeholder="••••••••••" style="width:100%;min-height:48px;padding:0.6rem 0.9rem;border-radius:14px;border:1px solid #cbd5e1;font-size:1rem;">
+        </div>
+
+        <div>
+          <label for="role" style="display:block;font-weight:700;margin-bottom:0.35rem;">Account Type</label>
+          <select id="role" name="role" style="width:100%;min-height:48px;padding:0.6rem 0.9rem;border-radius:14px;border:1px solid #cbd5e1;font-size:1rem;background:#fff;">
+            <option value="student">Student</option>
+            <option value="guardian">Guardian (18+)</option>
+          </select>
+        </div>
+
+        <div id="guardianAgeField" hidden>
+          <label for="guardianAge" style="display:block;font-weight:700;margin-bottom:0.35rem;">Guardian Age (must be 18 or older)</label>
+          <input id="guardianAge" name="guardianAge" type="number" min="1" max="120" placeholder="Enter your age (e.g. 32)" style="width:100%;min-height:48px;padding:0.6rem 0.9rem;border-radius:14px;border:1px solid #cbd5e1;font-size:1rem;">
+        </div>
+
+        <div id="inviteField">
+          <label for="inviteCode" style="display:block;font-weight:700;margin-bottom:0.35rem;">
+            Student Invite Code <span id="inviteRequired" style="font-weight:500;color:var(--scr-muted);">(optional; link now or later)</span>
+          </label>
+          <input id="inviteCode" name="inviteCode" autocomplete="one-time-code" placeholder="Paste student invite code (optional)" style="width:100%;min-height:48px;padding:0.6rem 0.9rem;border-radius:14px;border:1px solid #cbd5e1;font-size:1rem;">
+        </div>
+
+        <button type="submit" class="scr-btn" style="margin-top:0.25rem;">Create Account</button>
+      </form>
+
+      <p id="signupStatus" role="status" aria-live="polite" style="font-weight:700;margin:0.85rem 0 0;"></p>
+      <p style="margin:0.75rem 0 0;font-weight:600;">Already have an account? <a href="/login" style="font-weight:700;">Sign in here</a></p>
+
+      <div class="scr-disclaimer">
+        This platform supports screening and learning. It does not replace a clinical diagnosis.
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const form = document.querySelector('#signup');
+    const role = document.querySelector('#role');
+    const code = document.querySelector('#inviteCode');
+    const guardianAgeField = document.querySelector('#guardianAgeField');
+    const guardianAgeInput = document.querySelector('#guardianAge');
+    const status = document.querySelector('#signupStatus');
+
+    function syncInvite() {
+      const guardian = role.value === 'guardian';
+      guardianAgeField.hidden = !guardian;
+      guardianAgeInput.required = guardian;
+      code.required = false;
+      document.querySelector('#inviteRequired').textContent = guardian
+        ? '(optional: enter student code to link now, or skip and link later)'
+        : '(optional; use a code if you have one)';
+    }
+
+    role.addEventListener('change', syncInvite);
+    syncInvite();
+
+    document.addEventListener('DOMContentLoaded', () => {
+      window.ScreeningA11y?.loadAndApplyA11y();
+    });
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      status.style.color = '#1e293b';
+      if (role.value === 'guardian') {
+        const ageVal = Number(guardianAgeInput.value);
+        if (!Number.isFinite(ageVal) || ageVal < 18) {
+          status.style.color = '#b91c1c';
+          status.textContent = 'A guardian must be 18 or older to create an account.';
+          return;
+        }
+      }
+      status.textContent = 'Creating your account…';
+      try {
+        const body = Object.fromEntries(new FormData(form));
+        const response = await fetch('/api/auth/register', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        const data = await response.json();
+        if (!response.ok) throw Error(data.error);
+        const nextUrl = new URLSearchParams(window.location.search).get('next');
+        if (nextUrl && nextUrl.startsWith('/')) location.assign(nextUrl);
+        else if (data.user.role === 'guardian') location.assign('/guardian');
+        else location.assign('/consent');
+      } catch (error) {
+        status.style.color = '#b91c1c';
+        status.textContent = error.message;
+      }
+    });
+  </script>
+</body>
+</html>

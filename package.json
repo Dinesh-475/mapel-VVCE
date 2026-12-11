@@ -17,7 +17,9 @@
     "migrate:down": "node src/core/db/migrate.js down",
     "migrate:status": "node src/core/db/migrate.js status",
     "migrate:data": "node src/core/db/migrate-data.js",
-    "seed": "node src/core/db/seed.js"
+    "seed": "node src/core/db/seed.js",
+    "seed:screening": "node scripts/seed-screening.js",
+    "seed:demo": "node scripts/seed-demo-progress.js"
   },
   "keywords": [],
   "author": "",

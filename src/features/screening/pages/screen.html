@@ -1,4 +1,927 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reading check-in | DyslexiAide</title><link rel="stylesheet" href="/@shared/styles/portal.css">  <script defer src="/maple-analytics.js"></script>
-</head><body><main><header><a class="brand" href="/home">DyslexiAide</a><nav><a href="/home">Learning home</a><a href="/tasks">My tasks</a><a href="/login">Sign in</a></nav></header><section class="card"><span class="pill">Your reading journey</span><h1>A little reading check-in</h1><p>Try a few quick word and sound activities. There is no timer, and you can take your time.</p><p class="disclaimer">This platform supports screening and learning. It does not replace a clinical diagnosis.</p><div id="gate" class="status">Checking your sign-in…</div><div id="setup" hidden><label for="age">Choose your age group</label><select id="age"><option value="6-8">Ages 6–8</option><option value="9-12">Ages 9–12</option></select><button id="start">Start activities</button></div></section><section id="quiz" class="card" hidden><div class="row"><span class="pill" id="counter"></span><span class="pill" id="domain"></span></div><h2 id="prompt"></h2><div id="options"></div><div class="row"><button id="back" class="secondary">Back</button><button id="next">Next</button></div><p id="quiz-status" class="status" aria-live="polite"></p></section><section id="result" class="card" hidden></section><script>
-const $=s=>document.querySelector(s);let items=[],answers=[],at=0,screenStartedAt=0,screenAnalyticsSession=null;async function api(url,opts={}){const r=await fetch(url,{...opts,headers:{'Content-Type':'application/json',...(opts.headers||{})}});const d=await r.json();if(!r.ok)throw Error(d.error||'Something went wrong');return d}function render(){const x=items[at];$('#counter').textContent=`Activity ${at+1} of ${items.length}`;$('#domain').textContent=x.domain;$('#prompt').textContent=x.prompt;$('#options').replaceChildren(...x.options.map((o,i)=>{const label=document.createElement('label');label.className='option';const input=document.createElement('input');input.type='radio';input.name='answer';input.value=i;input.checked=answers[at]===i;label.append(input,document.createTextNode(o));return label}));$('#back').disabled=at===0;$('#next').textContent=at===items.length-1?'See my ideas':'Next'}$('#start').onclick=async()=>{try{screenStartedAt=Date.now();screenAnalyticsSession=window.MapleAnalytics?.startSession('screening');items=(await api(`/api/screening/items?ageBand=${$('#age').value}`)).items;answers=Array(items.length).fill(null);at=0;$('#setup').hidden=true;$('#quiz').hidden=false;render()}catch(e){$('#gate').textContent=e.message}};$('#back').onclick=()=>{if(at){at--;render()}};$('#next').onclick=async()=>{const choice=document.querySelector('input[name="answer"]:checked');if(!choice){$('#quiz-status').textContent='Pick an answer to continue. You can change it later.';return}answers[at]=Number(choice.value);if(at<items.length-1){at++;$('#quiz-status').textContent='';render();return}try{const {summary}=await api('/api/screening/submit',{method:'POST',body:JSON.stringify({ageBand:$('#age').value,durationMs:Date.now()-screenStartedAt,answers:items.map((item,i)=>({itemId:item.id,answer:answers[i]}))})});if(screenAnalyticsSession){window.MapleAnalytics?.endSession(screenAnalyticsSession);screenAnalyticsSession=null}showResult(summary)}catch(e){$('#quiz-status').textContent=e.message}};function showResult(s){$('#quiz').hidden=true;$('#result').hidden=false;const title=document.createElement('h2');title.textContent='Things to practise next';const p=document.createElement('p');p.textContent='Every learner has strengths. Here are a few ideas from today’s activities:';$('#result').append(title,p);s.domains.forEach(d=>{const box=document.createElement('div');box.className='record';const h=document.createElement('strong');h.textContent=d.domain;const text=document.createElement('p');text.textContent=`You got ${d.correct} of ${d.total} today. Try a short, relaxed practice activity in this skill.`;box.append(h,text);$('#result').append(box)});const note=document.createElement('p');note.className='muted';note.textContent=s.message;$('#result').append(note);const link=document.createElement('a');link.className='button';link.href='/home';link.textContent='Back to learning';$('#result').append(link)}(async()=>{try{const {user}=await api('/api/me');if(user.role!=='student')throw Error('This check-in is for a student account.');if(user.guest){$('#gate').textContent='Guest practice is available from the learning home. Sign in to continue with a guardian.';const a=document.createElement('a');a.href='/signup';a.textContent=' Create student account';$('#gate').append(a);return}const consent=await api('/api/consent/status');if(!consent.accepted){$('#gate').textContent='Guardian permission is needed before check-in answers can be collected. ';const a=document.createElement('a');a.href='/consent';a.textContent='Open consent screen';$('#gate').append(a);return}$('#gate').textContent=`Welcome, ${user.name}!`;$('#setup').hidden=false}catch(e){$('#gate').textContent=e.message+' ';const a=document.createElement('a');a.href='/login';a.textContent='Sign in';$('#gate').append(a)}})();
-</script></main></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Screening Hub | DyslexiAide</title>
+  <link rel="stylesheet" href="/@shared/styles/style.css">
+  <link rel="stylesheet" href="screening.css">
+  <link rel="stylesheet" href="/@features/dyslexia-aide/shared/sidebar.css">
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <script defer src="/@features/dyslexia-aide/shared/sidebar.js"></script>
+  <script defer src="/@shared/ui/mascot-addi.js"></script>
+  <script defer src="screening-a11y.js"></script>
+  <style>
+    .app-layout .sidebar { flex-shrink: 0; }
+    .scr-hub-main { padding: clamp(1.4rem, 3vw, 2.4rem); max-width: 1260px; min-width: 0; flex: 1; width: 100%; box-sizing: border-box; }
+    .top-header, .header-actions { flex-wrap: wrap; gap: 0.65rem; }
+    .scr-hub-main > .scr-card {
+      margin-bottom: 1.75rem;
+      padding: clamp(1.35rem, 2.5vw, 1.9rem);
+      border-radius: 20px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 6px 24px -8px rgba(15, 23, 42, 0.06);
+    }
+    .scr-hero-card {
+      padding: 1.45rem 1.75rem;
+    }
+    .scr-age-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.7rem;
+      margin-top: 0.9rem;
+    }
+    .scr-age-pills .scr-option-btn {
+      min-height: 42px;
+      padding: 0.45rem 1.1rem;
+      font-size: 0.92rem;
+      border-radius: 999px;
+      flex: 0 1 auto;
+      border: 1.5px solid #cbd5e1;
+      transition: all 0.16s ease;
+    }
+    .scr-age-pills .scr-option-btn[aria-pressed="true"] {
+      background: #eef2ff;
+      border-color: #4f46e5;
+      color: #3730a3;
+      box-shadow: 0 2px 8px rgba(79, 70, 229, 0.14);
+    }
+    .scr-warmup-compact {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1.5rem;
+      padding: 2rem 2.25rem;
+      background: #f8faff !important;
+      border: 1px solid #e2e8f0 !important;
+      border-radius: 18px !important;
+    }
+    .scr-warmup-compact .scr-option-grid {
+      margin: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.5rem;
+      width: 100%;
+    }
+    .scr-warmup-compact .scr-option-btn {
+      min-height: 58px;
+      min-width: 130px;
+      padding: 0.7rem 1.85rem;
+      font-size: 1.25rem;
+      border-radius: 999px;
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+    }
+    .scr-role-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-top: 0.5rem;
+    }
+    .scr-role-pill {
+      min-height: 44px;
+      padding: 0.5rem 1.25rem;
+      border-radius: 999px;
+      border: 1.5px solid #cbd5e1;
+      background: #fff;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      color: #1e293b;
+      transition: all 0.16s ease;
+    }
+    .scr-role-pill[aria-pressed="true"] {
+      background: #eef2ff;
+      border-color: #4f46e5;
+      color: #3730a3;
+      box-shadow: 0 2px 8px rgba(79, 70, 229, 0.14);
+    }
+    .scr-q-choice {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      min-height: 44px;
+      padding: 0.45rem 1.1rem;
+      border-radius: 999px;
+      border: 1.5px solid #cbd5e1;
+      background: #fff;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.95rem;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .scr-q-choice:has(input:checked) {
+      border-color: #4f46e5;
+      background: #eef2ff;
+      color: #3730a3;
+    }
+    .scr-grid-5 {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 1.2rem;
+      margin-top: 1.25rem !important;
+    }
+    @media (max-width: 1120px) {
+      .scr-grid-5 { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1.15rem; }
+    }
+    .scr-grid-5 .scr-game-card {
+      padding: 1.3rem 1.15rem;
+      border-radius: 18px;
+      gap: 0.9rem;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 4px 14px -6px rgba(15, 23, 42, 0.06);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .scr-grid-5 .scr-game-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 14px 28px -10px rgba(15, 23, 42, 0.12);
+    }
+    .scr-grid-5 .scr-game-card h3 {
+      font-size: 1.02rem;
+      line-height: 1.35;
+      margin: 0.55rem 0 0.35rem;
+      color: #0f172a;
+    }
+    .scr-grid-5 .scr-game-card p {
+      font-size: 0.85rem;
+      line-height: 1.5;
+      color: #475569;
+    }
+    .scr-grid-5 .scr-btn {
+      width: 100%;
+      min-height: 42px;
+      padding: 0.5rem 0.85rem;
+      font-size: 0.88rem;
+      border-radius: 12px;
+    }
+    .scr-tint-pers { background: linear-gradient(180deg, #faf7ff 0%, #ffffff 55%); border-top: 3px solid #8b5cf6 !important; }
+    .scr-tint-0 { background: linear-gradient(180deg, #f4f8ff 0%, #ffffff 55%); border-top: 3px solid #3b82f6 !important; }
+    .scr-tint-1 { background: linear-gradient(180deg, #fffdf4 0%, #ffffff 55%); border-top: 3px solid #f59e0b !important; }
+    .scr-tint-2 { background: linear-gradient(180deg, #f3fcf7 0%, #ffffff 55%); border-top: 3px solid #10b981 !important; }
+    .scr-tint-3 { background: linear-gradient(180deg, #fdf5f9 0%, #ffffff 55%); border-top: 3px solid #ec4899 !important; }
+  </style>
+</head>
+<body class="app-layout">
+  <aside class="sidebar-container" data-dyslexia-sidebar></aside>
+
+  <main class="main-content scr-hub-main">
+    <header class="top-header" style="margin-bottom:0.9rem;">
+      <div class="greeting-text" style="display:flex;align-items:center;gap:0.65rem;flex-wrap:wrap;">
+        <h1 style="margin:0;font-size:1.5rem;">Screening Hub</h1>
+        <span class="scr-pill">Calm &amp; Game-Like</span>
+      </div>
+      <div class="header-actions">
+        <button class="btn-dyslexia" id="dyslexia-toggle" type="button" aria-pressed="false">
+          <i class="ph ph-text-aa"></i> Dyslexia Mode
+        </button>
+        <a href="/screen/result" class="btn-dyslexia" style="text-decoration:none;">
+          <i class="ph ph-chart-bar"></i> My Results
+        </a>
+        <a href="/home" class="btn-dyslexia" style="text-decoration:none;">
+          <i class="ph ph-house"></i> Home
+        </a>
+      </div>
+    </header>
+
+    <!-- Combined Welcome & Age Group Card -->
+    <section class="scr-card scr-hero-card" aria-labelledby="introTitle">
+      <div class="scr-mascot-row" id="addiCompanion" data-pose="study" style="margin-bottom:0.65rem;padding:0.75rem 1rem;">
+        <img class="scr-mascot-avatar" src="/@shared/assets/boy_reading.png" alt="Addi the learning mascot" style="width:52px;height:52px;">
+        <div style="flex:1;">
+          <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+            <h2 id="introTitle" style="margin:0;font-size:1.18rem;">Welcome to your Reading &amp; Learning Games</h2>
+            <span id="gateStatus" role="status" aria-live="polite" style="font-weight:700;font-size:0.88rem;color:var(--scr-accent);"></span>
+          </div>
+          <p data-addi-message style="margin:0.15rem 0 0;font-size:0.9rem;">No pass or fail — take a break anytime. Pick your age group to begin:</p>
+        </div>
+      </div>
+
+      <div id="ageSection" hidden aria-labelledby="ageTitle">
+        <span id="ageTitle" style="font-size:0.85rem;font-weight:700;color:var(--scr-muted);">1. Age Group</span>
+        <div id="ageCards" class="scr-age-pills"></div>
+        <div id="consentNotice" hidden class="scr-banner-warn" style="margin-top:0.75rem;">
+          <strong>Guardian permission needed:</strong> Learners under 18 need guardian consent before screening data is saved.
+          <a href="/consent" style="font-weight:700;margin-left:0.5rem;">Open Consent Screen</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Compact Quick Warm-up -->
+    <section id="warmupSection" class="scr-card scr-warmup-compact" hidden aria-labelledby="warmupTitle">
+      <div style="width:100%;">
+        <div style="display:flex;align-items:center;gap:0.65rem;margin-bottom:0.65rem;">
+          <span class="scr-pill">Quick Warm-Up</span>
+          <span id="warmupCounter" class="scr-pill">1 of 3</span>
+        </div>
+        <h2 id="warmupTitle" style="margin:0 0 0.45rem;font-size:1.15rem;">Spot the Letter or Word</h2>
+        <p id="warmupPrompt" style="font-size:1.12rem;font-weight:700;margin:0;"></p>
+      </div>
+      <div id="warmupOptions" class="scr-option-grid"></div>
+      <p id="warmupFeedback" role="status" aria-live="polite" style="font-size:0.9rem;font-weight:600;color:var(--scr-muted);margin:0;"></p>
+    </section>
+
+    <!-- Step 2: 5-Card Screening & Personalisation Hub -->
+    <section id="hubSection" class="scr-card" hidden aria-labelledby="hubTitle">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.75rem;">
+        <div>
+          <h2 id="hubTitle" style="margin:0;">2. Screening &amp; Personalisation Hub</h2>
+          <p id="progressText" style="margin:0.2rem 0 0;color:var(--scr-muted);font-weight:600;">0 of 4 games done</p>
+        </div>
+        <button id="analyzeBtn" type="button" class="scr-btn">See My Screening Summary</button>
+      </div>
+      <div class="scr-progress-wrap" role="progressbar" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0" id="progressWrap">
+        <div class="scr-progress-bar" id="progressBar"></div>
+      </div>
+      <p id="analyzeStatus" role="status" aria-live="polite" style="font-weight:600;"></p>
+
+      <div class="scr-grid-5" id="gamesGrid" style="margin-top:0.85rem;"></div>
+
+      <!-- Expandable Personalisation & Visual Comfort Panel (opened from Card 1) -->
+      <div id="personaliseSetupPanel" hidden style="margin-top:1.25rem;padding:1.1rem;border-radius:18px;background:#f8faff;border:2px solid #c7d2fe;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.85rem;">
+          <div>
+            <span class="scr-pill">Comfort &amp; Vision Setup</span>
+            <h3 style="margin:0.35rem 0 0;">Personalise Colours, Text, Spacing &amp; Vision</h3>
+          </div>
+          <button id="closePersPanelBtn" type="button" class="scr-btn secondary" style="min-height:36px;padding:0.35rem 0.85rem;font-size:0.85rem;">Close</button>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0.85rem;margin-bottom:0.9rem;">
+          <div style="background:#fff;padding:0.85rem;border-radius:14px;border:1px solid #e2e8f0;">
+            <label for="persHeight" style="display:block;font-weight:700;font-size:0.88rem;margin-bottom:0.25rem;">Height (cm)</label>
+            <input id="persHeight" type="number" min="50" max="240" placeholder="e.g. 140" style="width:100%;min-height:38px;padding:0.3rem 0.6rem;border-radius:8px;border:1px solid #cbd5e1;margin-bottom:0.5rem;">
+            <span style="display:block;font-weight:700;font-size:0.88rem;margin-bottom:0.2rem;">Any vision problem?</span>
+            <div style="display:flex;gap:0.85rem;">
+              <label style="display:inline-flex;align-items:center;gap:0.3rem;font-weight:600;cursor:pointer;"><input type="radio" name="persVision" value="no" checked> No</label>
+              <label style="display:inline-flex;align-items:center;gap:0.3rem;font-weight:600;cursor:pointer;"><input type="radio" name="persVision" value="yes"> Yes</label>
+            </div>
+            <div id="visionDetailsBox" hidden style="margin-top:0.55rem;padding:0.55rem;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;display:grid;gap:0.4rem;">
+              <div>
+                <label for="persLeftEye" style="display:block;font-weight:700;font-size:0.8rem;">Left Eye</label>
+                <select id="persLeftEye" style="width:100%;min-height:34px;border-radius:8px;border:1px solid #cbd5e1;font-size:0.84rem;margin-bottom:0.2rem;">
+                  <option value="normal">Normal / Clear</option><option value="myopia">Nearsighted (Myopia)</option><option value="hyperopia">Farsighted (Hyperopia)</option><option value="astigmatism">Astigmatism</option><option value="tracking">Tracking / Lazy eye</option><option value="other">Other</option>
+                </select>
+                <input id="persLeftNote" type="text" placeholder="Power/note (optional)" style="width:100%;min-height:32px;padding:0.2rem 0.45rem;border-radius:8px;border:1px solid #cbd5e1;font-size:0.8rem;">
+              </div>
+              <div>
+                <label for="persRightEye" style="display:block;font-weight:700;font-size:0.8rem;">Right Eye</label>
+                <select id="persRightEye" style="width:100%;min-height:34px;border-radius:8px;border:1px solid #cbd5e1;font-size:0.84rem;margin-bottom:0.2rem;">
+                  <option value="normal">Normal / Clear</option><option value="myopia">Nearsighted (Myopia)</option><option value="hyperopia">Farsighted (Hyperopia)</option><option value="astigmatism">Astigmatism</option><option value="tracking">Tracking / Lazy eye</option><option value="other">Other</option>
+                </select>
+                <input id="persRightNote" type="text" placeholder="Power/note (optional)" style="width:100%;min-height:32px;padding:0.2rem 0.45rem;border-radius:8px;border:1px solid #cbd5e1;font-size:0.8rem;">
+              </div>
+            </div>
+          </div>
+
+          <div style="background:#fff;padding:0.85rem;border-radius:14px;border:1px solid #e2e8f0;">
+            <span style="display:block;font-weight:700;font-size:0.88rem;margin-bottom:0.4rem;">Comfortable Background Colour</span>
+            <div id="persColorSwatches" style="display:grid;grid-template-columns:1fr 1fr;gap:0.4rem;">
+              <button type="button" class="scr-option-btn" data-tint="warm" aria-pressed="true" style="min-height:36px;padding:0.3rem 0.45rem;font-size:0.8rem;background:#fdf6e3;">Warm Cream</button>
+              <button type="button" class="scr-option-btn" data-tint="cream" aria-pressed="false" style="min-height:36px;padding:0.3rem 0.45rem;font-size:0.8rem;background:#fff8e7;">Soft Peach</button>
+              <button type="button" class="scr-option-btn" data-tint="blue" aria-pressed="false" style="min-height:36px;padding:0.3rem 0.45rem;font-size:0.8rem;background:#eef6ff;">Calm Blue</button>
+              <button type="button" class="scr-option-btn" data-tint="green" aria-pressed="false" style="min-height:36px;padding:0.3rem 0.45rem;font-size:0.8rem;background:#eefbf3;">Mint Green</button>
+              <button type="button" class="scr-option-btn" data-tint="lavender" aria-pressed="false" style="min-height:36px;padding:0.3rem 0.45rem;font-size:0.8rem;background:#f5f3ff;">Lavender</button>
+              <button type="button" class="scr-option-btn" data-tint="default" aria-pressed="false" style="min-height:36px;padding:0.3rem 0.45rem;font-size:0.8rem;background:#ffffff;">White</button>
+            </div>
+          </div>
+
+          <div style="background:#fff;padding:0.85rem;border-radius:14px;border:1px solid #e2e8f0;display:grid;gap:0.4rem;">
+            <div>
+              <label for="persFont" style="display:block;font-weight:700;font-size:0.82rem;">Font Style</label>
+              <select id="persFont" style="width:100%;min-height:36px;border-radius:8px;border:1px solid #cbd5e1;font-size:0.85rem;">
+                <option value="OpenDyslexic">OpenDyslexic (Recommended)</option><option value="sans">Clean Sans-Serif</option><option value="rounded">Soft Rounded</option>
+              </select>
+            </div>
+            <div>
+              <label for="persTextSize" style="display:block;font-weight:700;font-size:0.82rem;">Text Size</label>
+              <select id="persTextSize" style="width:100%;min-height:36px;border-radius:8px;border:1px solid #cbd5e1;font-size:0.85rem;">
+                <option value="0.95">Small (95%)</option><option value="1">Normal (100%)</option><option value="1.15" selected>Large (115%)</option><option value="1.3">Extra Large (130%)</option>
+              </select>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.4rem;">
+              <div>
+                <label for="persLineSpacing" style="display:block;font-weight:700;font-size:0.8rem;">Line Space</label>
+                <select id="persLineSpacing" style="width:100%;min-height:36px;border-radius:8px;border:1px solid #cbd5e1;font-size:0.82rem;">
+                  <option value="1.4">1.4</option><option value="1.65">1.65</option><option value="1.85" selected>1.85</option><option value="2.1">2.1</option>
+                </select>
+              </div>
+              <div>
+                <label for="persLetterSpacing" style="display:block;font-weight:700;font-size:0.8rem;">Letter Space</label>
+                <select id="persLetterSpacing" style="width:100%;min-height:36px;border-radius:8px;border:1px solid #cbd5e1;font-size:0.82rem;">
+                  <option value="0">0em</option><option value="0.04">0.04em</option><option value="0.07" selected>0.07em</option><option value="0.10">0.10em</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div style="background:#fff;padding:0.85rem;border-radius:14px;border:1px solid #e2e8f0;display:grid;gap:0.4rem;font-size:0.86rem;">
+            <span style="font-weight:700;font-size:0.88rem;">Helpful Tools</span>
+            <label style="display:inline-flex;align-items:center;gap:0.4rem;font-weight:600;cursor:pointer;"><input id="toolBD" type="checkbox" checked> b / d Colour Distinction</label>
+            <label style="display:inline-flex;align-items:center;gap:0.4rem;font-weight:600;cursor:pointer;"><input id="toolRuler" type="checkbox" checked> Reading Ruler Guide</label>
+            <label style="display:inline-flex;align-items:center;gap:0.4rem;font-weight:600;cursor:pointer;"><input id="toolTTS" type="checkbox" checked> Read-Aloud Highlighting</label>
+            <label style="display:inline-flex;align-items:center;gap:0.4rem;font-weight:600;cursor:pointer;"><input id="toolPhonics" type="checkbox"> Phonics Audio Hints</label>
+            <label style="display:inline-flex;align-items:center;gap:0.4rem;font-weight:600;cursor:pointer;"><input id="toolMotion" type="checkbox"> Reduced Motion</label>
+          </div>
+        </div>
+
+        <div id="persPreviewBox" style="padding:0.75rem 0.95rem;border-radius:12px;border:1px solid #cbd5e1;background:#fdf6e3;margin-bottom:0.75rem;">
+          <div style="font-size:0.72rem;font-weight:700;color:#64748b;margin-bottom:0.15rem;">LIVE READING PREVIEW</div>
+          <p id="persPreviewText" style="margin:0;">Bob and Dan read bright books daily at their own calm pace.</p>
+        </div>
+
+        <div style="display:flex;align-items:center;flex-wrap:wrap;gap:0.75rem;">
+          <button id="savePersSetupBtn" type="button" class="scr-btn">Save &amp; Apply Personalisation</button>
+          <span id="persSetupStatus" role="status" aria-live="polite" style="font-weight:600;"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Step 4: Background Questionnaire at the End -->
+    <section id="questionnaireSection" class="scr-card" hidden aria-labelledby="qTitle">
+      <details id="questionnaireDetails">
+        <summary id="qTitle" style="cursor:pointer;font-weight:700;font-size:1.1rem;">
+          3. Clinical Background Questions (8 quick questions — optional context at the end)
+          <span id="qBadge" class="scr-pill" style="margin-left:0.5rem;">Not completed</span>
+        </summary>
+        <div style="margin-top:1.25rem;">
+          <span style="display:block;font-weight:700;font-size:0.95rem;">Answered by:</span>
+          <input type="hidden" id="answeredBy" value="guardian">
+          <div id="answeredByPills" class="scr-role-pills" role="group" aria-label="Answered by">
+            <button type="button" class="scr-role-pill" data-role="guardian" aria-pressed="true">Guardian</button>
+            <button type="button" class="scr-role-pill" data-role="teacher" aria-pressed="false">Teacher</button>
+            <button type="button" class="scr-role-pill" data-role="self" aria-pressed="false">Self</button>
+          </div>
+          <div id="qList" style="margin-top:1.35rem;display:grid;gap:1.15rem;"></div>
+          <button id="saveQBtn" type="button" class="scr-btn calm" style="margin-top:1.35rem;">Save Questionnaire &amp; Review Options</button>
+          <span id="qStatus" role="status" aria-live="polite" style="margin-left:0.85rem;font-weight:600;"></span>
+        </div>
+      </details>
+    </section>
+
+    <!-- Personalisation Choice Card (shown after saving questionnaire or analyzing) -->
+    <section id="personaliseChoiceCard" class="scr-card" hidden style="background:linear-gradient(135deg,#f5f3ff 0%,#eef6ff 100%);border:2px solid #c4b5fd;">
+      <span class="scr-pill">Smart Personalisation</span>
+      <h2 style="margin:0.4rem 0 0.35rem;">Customise the Website for Your Results?</h2>
+      <p id="personaliseSummary" style="margin:0 0 1rem;font-weight:600;"></p>
+      <div style="display:flex;flex-wrap:wrap;gap:0.75rem;">
+        <button id="applyPersonaliseBtn" type="button" class="scr-btn">✨ Personalise Website for My Needs →</button>
+        <button id="useDefaultBtn" type="button" class="scr-btn secondary">Use Default Settings →</button>
+      </div>
+    </section>
+
+    <div class="scr-disclaimer">
+      This is a screening tool. It does not replace a clinical diagnosis. Please share results with a qualified professional.
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+      const $ = (s) => document.querySelector(s);
+      let overviewData = null;
+      let selectedBand = '7-8';
+      let warmupSessionId = null;
+
+      const WARMUP_POOL = [
+        // Letter reversals
+        { id: 'w_bd', prompt: 'Tap the letter "b" (not "d"):', options: ['d', 'b', 'p'], answer: 'b', err: 'reversal' },
+        { id: 'w_db', prompt: 'Tap the letter "d" (not "b"):', options: ['b', 'd', 'q'], answer: 'd', err: 'reversal' },
+        { id: 'w_pq', prompt: 'Tap the letter "p" (not "q"):', options: ['q', 'p', 'b'], answer: 'p', err: 'reversal' },
+        { id: 'w_qp', prompt: 'Tap the letter "q" (not "p"):', options: ['p', 'q', 'd'], answer: 'q', err: 'reversal' },
+        { id: 'w_mw', prompt: 'Tap the letter "m" (not "w"):', options: ['w', 'm', 'n'], answer: 'm', err: 'reversal' },
+        { id: 'w_wm', prompt: 'Tap the letter "w" (not "m"):', options: ['m', 'w', 'v'], answer: 'w', err: 'reversal' },
+        { id: 'w_nu', prompt: 'Tap the letter "n" (not "u"):', options: ['u', 'n', 'm'], answer: 'n', err: 'reversal' },
+        { id: 'w_un', prompt: 'Tap the letter "u" (not "n"):', options: ['n', 'u', 'v'], answer: 'u', err: 'reversal' },
+        // Word reversals & transpositions
+        { id: 'w_wassaw', prompt: 'Tap the word "was" (not "saw"):', options: ['saw', 'was', 'as'], answer: 'was', err: 'reversal' },
+        { id: 'w_sawwas', prompt: 'Tap the word "saw" (not "was"):', options: ['was', 'saw', 'say'], answer: 'saw', err: 'reversal' },
+        { id: 'w_onno', prompt: 'Tap the word "on" (not "no"):', options: ['no', 'on', 'in'], answer: 'on', err: 'reversal' },
+        { id: 'w_noon', prompt: 'Tap the word "no" (not "on"):', options: ['on', 'no', 'so'], answer: 'no', err: 'reversal' },
+        { id: 'w_tonnot', prompt: 'Tap the word "ton" (not "not"):', options: ['not', 'ton', 'ten'], answer: 'ton', err: 'reversal' },
+        { id: 'w_notton', prompt: 'Tap the word "not" (not "ton"):', options: ['ton', 'not', 'net'], answer: 'not', err: 'reversal' },
+        { id: 'w_dogbog', prompt: 'Tap the word "dog" (not "bog"):', options: ['bog', 'dog', 'dug'], answer: 'dog', err: 'reversal' },
+        { id: 'w_baddab', prompt: 'Tap the word "bad" (not "dab"):', options: ['dab', 'bad', 'dad'], answer: 'bad', err: 'reversal' },
+        { id: 'w_tappat', prompt: 'Tap the word "tap" (not "pat"):', options: ['pat', 'tap', 'top'], answer: 'tap', err: 'reversal' },
+        { id: 'w_spotstop', prompt: 'Tap the word "spot" (not "stop"):', options: ['stop', 'spot', 'pots'], answer: 'spot', err: 'reversal' },
+        { id: 'w_posttops', prompt: 'Tap the word "pots" (not "tops"):', options: ['tops', 'pots', 'stop'], answer: 'pots', err: 'reversal' },
+        { id: 'w_nowwon', prompt: 'Tap the word "now" (not "won"):', options: ['won', 'now', 'own'], answer: 'now', err: 'reversal' },
+        { id: 'w_leftfelt', prompt: 'Tap the word "left" (not "felt"):', options: ['felt', 'left', 'leaf'], answer: 'left', err: 'reversal' },
+        { id: 'w_formfrom', prompt: 'Tap the word "form" (not "from"):', options: ['from', 'form', 'farm'], answer: 'form', err: 'reversal' },
+        { id: 'w_rawar', prompt: 'Tap the word "war" (not "raw"):', options: ['raw', 'war', 'was'], answer: 'war', err: 'reversal' },
+        { id: 'w_netten', prompt: 'Tap the word "net" (not "ten"):', options: ['ten', 'net', 'not'], answer: 'net', err: 'reversal' },
+        { id: 'w_calmclam', prompt: 'Tap the word "calm" (not "clam"):', options: ['clam', 'calm', 'clay'], answer: 'calm', err: 'reversal' },
+        { id: 'w_quietquite', prompt: 'Tap the word "quiet" (not "quite"):', options: ['quite', 'quiet', 'quit'], answer: 'quiet', err: 'reversal' },
+        // Orthographic real-spelling discrimination
+        { id: 'w_rain', prompt: 'Which spelling looks right?', options: ['rane', 'rain', 'rayn'], answer: 'rain', err: 'orthographic' },
+        { id: 'w_phone', prompt: 'Which spelling looks right?', options: ['fone', 'phone', 'phoen'], answer: 'phone', err: 'orthographic' },
+        { id: 'w_said', prompt: 'Which spelling looks right?', options: ['sed', 'said', 'siad'], answer: 'said', err: 'orthographic' },
+        { id: 'w_friend', prompt: 'Which spelling looks right?', options: ['frend', 'friend', 'freind'], answer: 'friend', err: 'orthographic' },
+        { id: 'w_night', prompt: 'Which spelling looks right?', options: ['nite', 'night', 'nihgt'], answer: 'night', err: 'orthographic' },
+        { id: 'w_people', prompt: 'Which spelling looks right?', options: ['peeple', 'people', 'pepole'], answer: 'people', err: 'orthographic' },
+      ];
+      let warmupResults = [];
+      const WARMUP_SEEN_KEY = 'maple_seen_warmup_v1';
+
+      function shuffleArr(arr) {
+        const copy = [...arr];
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function pickFreshWarmupItems(count = 3) {
+        let seen = [];
+        try { seen = JSON.parse(localStorage.getItem(WARMUP_SEEN_KEY) || '[]'); } catch (_) {}
+        let unseen = WARMUP_POOL.filter((item) => !seen.includes(item.id));
+        if (unseen.length < count) {
+          seen = [];
+          unseen = [...WARMUP_POOL];
+        }
+        const chosen = shuffleArr(unseen).slice(0, count).map((item) => {
+          const shuffledOpts = shuffleArr(item.options);
+          return {
+            ...item,
+            options: shuffledOpts,
+            answerIndex: shuffledOpts.indexOf(item.answer),
+          };
+        });
+        try {
+          localStorage.setItem(WARMUP_SEEN_KEY, JSON.stringify([...seen, ...chosen.map((c) => c.id)]));
+        } catch (_) {}
+        return chosen;
+      }
+
+      let WARMUP_ITEMS = pickFreshWarmupItems(3);
+      let warmupIdx = 0;
+      let warmupStartMs = 0;
+
+      async function api(url, opts = {}) {
+        const res = await fetch(url, {
+          credentials: 'same-origin',
+          ...opts,
+          headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
+        });
+        const data = await res.json();
+        if (!res.ok) throw Object.assign(new Error(data.error || 'Request failed'), { data });
+        return data;
+      }
+
+      function renderAgeCards(bands) {
+        const box = $('#ageCards');
+        box.replaceChildren();
+        const labels = {
+          '5-6': 'Ages 5–6',
+          '7-8': 'Ages 7–8',
+          '9-10': 'Ages 9–10',
+          '11-13': 'Ages 11–13',
+          '14-17': 'Ages 14–17',
+          '18+': 'Ages 18+',
+        };
+        bands.forEach((band) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'scr-option-btn';
+          btn.style.cssText = 'min-height:58px;font-size:1rem;padding:0.65rem;';
+          btn.textContent = labels[band] || band;
+          btn.setAttribute('aria-pressed', String(band === selectedBand));
+          btn.onclick = () => {
+            selectedBand = band;
+            try { localStorage.setItem('screening_age_band', band); } catch (_) {}
+            renderAgeCards(bands);
+            updateConsentGate();
+            if (overviewData?.tests) renderGames(overviewData.tests);
+          };
+          box.append(btn);
+        });
+      }
+
+      function updateConsentGate() {
+        const needsConsent = selectedBand !== '18+' && (!overviewData?.consentAccepted || overviewData?.user?.guest);
+        $('#consentNotice').hidden = !needsConsent;
+        $('#warmupSection').hidden = needsConsent;
+        $('#hubSection').hidden = needsConsent;
+        $('#questionnaireSection').hidden = needsConsent;
+      }
+
+      const TINT_HEX = {
+        warm: '#fdf6e3',
+        cream: '#fff8e7',
+        blue: '#eef6ff',
+        green: '#eefbf3',
+        lavender: '#f5f3ff',
+        default: '#ffffff',
+      };
+      let selectedTint = 'warm';
+
+      function readPersonaliseSetup() {
+        const visionYes = document.querySelector('input[name="persVision"]:checked')?.value === 'yes';
+        const fontFamily = $('#persFont').value;
+        return {
+          enabled: true,
+          heightCm: $('#persHeight').value ? Number($('#persHeight').value) : null,
+          visionProblem: visionYes,
+          leftEye: visionYes ? { condition: $('#persLeftEye').value, note: $('#persLeftNote').value.trim() } : null,
+          rightEye: visionYes ? { condition: $('#persRightEye').value, note: $('#persRightNote').value.trim() } : null,
+          overlayTint: selectedTint,
+          warmTint: selectedTint === 'warm',
+          fontFamily,
+          dyslexiaFont: fontFamily === 'OpenDyslexic',
+          textScale: Number($('#persTextSize').value),
+          lineHeight: Number($('#persLineSpacing').value),
+          letterSpacing: Number($('#persLetterSpacing').value),
+          wideSpacing: Number($('#persLetterSpacing').value) >= 0.04,
+          bdDistinction: $('#toolBD').checked,
+          readingRuler: $('#toolRuler').checked,
+          ttsHighlight: $('#toolTTS').checked,
+          audioSupport: $('#toolPhonics').checked,
+          reducedMotion: $('#toolMotion').checked,
+        };
+      }
+
+      function updatePersonalisePreview() {
+        const p = readPersonaliseSetup();
+        const box = $('#persPreviewBox');
+        const txt = $('#persPreviewText');
+        box.style.background = TINT_HEX[p.overlayTint] || '#fdf6e3';
+        txt.style.fontFamily = p.fontFamily === 'OpenDyslexic' ? 'OpenDyslexic, Verdana, sans-serif' : p.fontFamily === 'rounded' ? 'Nunito, system-ui, sans-serif' : 'system-ui, sans-serif';
+        txt.style.fontSize = `${Math.round(p.textScale * 100)}%`;
+        txt.style.lineHeight = String(p.lineHeight);
+        txt.style.letterSpacing = `${p.letterSpacing}em`;
+        txt.textContent = 'Bob and Dan read bright books daily at their own calm pace.';
+        if (p.bdDistinction) window.ScreeningA11y?.applyBDDistinction(txt);
+      }
+
+      function initPersonaliseSetup() {
+        document.querySelectorAll('input[name="persVision"]').forEach((el) => {
+          el.addEventListener('change', () => {
+            const show = el.value === 'yes' && el.checked;
+            $('#visionDetailsBox').hidden = !show;
+            $('#visionDetailsBox').style.display = show ? 'grid' : 'none';
+          });
+        });
+        $('#visionDetailsBox').style.display = 'none';
+
+        $('#closePersPanelBtn').addEventListener('click', () => {
+          $('#personaliseSetupPanel').hidden = true;
+        });
+
+        $('#persColorSwatches').querySelectorAll('button[data-tint]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            selectedTint = btn.dataset.tint;
+            $('#persColorSwatches').querySelectorAll('button[data-tint]').forEach((b) => {
+              b.setAttribute('aria-pressed', String(b === btn));
+            });
+            updatePersonalisePreview();
+          });
+        });
+
+        ['#persFont', '#persTextSize', '#persLineSpacing', '#persLetterSpacing', '#toolBD'].forEach((sel) => {
+          $(sel)?.addEventListener('change', updatePersonalisePreview);
+        });
+
+        try {
+          const saved = JSON.parse(localStorage.getItem('maple_personalization_v1') || 'null');
+          if (saved && saved.enabled) {
+            if (saved.heightCm) $('#persHeight').value = String(saved.heightCm);
+            if (saved.visionProblem) {
+              const yesRadio = document.querySelector('input[name="persVision"][value="yes"]');
+              if (yesRadio) {
+                yesRadio.checked = true;
+                $('#visionDetailsBox').hidden = false;
+                $('#visionDetailsBox').style.display = 'grid';
+              }
+              if (saved.leftEye) { $('#persLeftEye').value = saved.leftEye.condition || 'normal'; $('#persLeftNote').value = saved.leftEye.note || ''; }
+              if (saved.rightEye) { $('#persRightEye').value = saved.rightEye.condition || 'normal'; $('#persRightNote').value = saved.rightEye.note || ''; }
+            }
+            if (saved.overlayTint && TINT_HEX[saved.overlayTint] !== undefined) {
+              selectedTint = saved.overlayTint;
+              $('#persColorSwatches').querySelectorAll('button[data-tint]').forEach((b) => {
+                b.setAttribute('aria-pressed', String(b.dataset.tint === selectedTint));
+              });
+            }
+            if (saved.fontFamily) $('#persFont').value = saved.fontFamily;
+            if (saved.textScale) $('#persTextSize').value = String(saved.textScale);
+            if (saved.lineHeight) $('#persLineSpacing').value = String(saved.lineHeight);
+            if (saved.letterSpacing != null) $('#persLetterSpacing').value = String(saved.letterSpacing);
+            if (typeof saved.bdDistinction === 'boolean') $('#toolBD').checked = saved.bdDistinction;
+            if (typeof saved.readingRuler === 'boolean') $('#toolRuler').checked = saved.readingRuler;
+            if (typeof saved.ttsHighlight === 'boolean') $('#toolTTS').checked = saved.ttsHighlight;
+            if (typeof saved.audioSupport === 'boolean') $('#toolPhonics').checked = saved.audioSupport;
+            if (typeof saved.reducedMotion === 'boolean') $('#toolMotion').checked = saved.reducedMotion;
+          }
+        } catch (_) {}
+
+        updatePersonalisePreview();
+
+        $('#savePersSetupBtn').addEventListener('click', async () => {
+          const prefs = readPersonaliseSetup();
+          window.ScreeningA11y?.savePersonalization(prefs);
+          window.ScreeningA11y?.applyPersonalization(prefs);
+          try {
+            await api('/api/me/accessibility', {
+              method: 'PATCH',
+              body: JSON.stringify({
+                font_family: prefs.fontFamily,
+                letter_spacing: prefs.letterSpacing,
+                line_height: prefs.lineHeight,
+                text_scale: prefs.textScale,
+                overlay_tint: prefs.overlayTint,
+                reading_ruler: prefs.readingRuler ? 1 : 0,
+                tts_highlight: prefs.ttsHighlight ? 1 : 0,
+                reduced_motion: prefs.reducedMotion ? 1 : 0,
+                enabled_modules_json: {
+                  bd_distinction: prefs.bdDistinction,
+                  audio: prefs.audioSupport,
+                  height_cm: prefs.heightCm,
+                  vision_problem: prefs.visionProblem,
+                  left_eye: prefs.leftEye,
+                  right_eye: prefs.rightEye,
+                },
+              }),
+            });
+          } catch (_) {}
+          $('#persSavedBadge').textContent = 'Applied';
+          $('#persSetupStatus').textContent = 'Personalisation saved & applied across the site!';
+          if ($('#persCardBadge')) $('#persCardBadge').textContent = 'Active';
+        });
+      }
+
+      function renderWarmup() {
+        if (warmupIdx >= WARMUP_ITEMS.length) {
+          const correctCnt = warmupResults.filter((r) => r.correct).length;
+          const avgMs = warmupResults.length ? Math.round(warmupResults.reduce((a, b) => a + b.ms, 0) / warmupResults.length) : 0;
+          $('#warmupCounter').textContent = `${correctCnt}/${WARMUP_ITEMS.length} Accurate`;
+          $('#warmupPrompt').textContent = `Warm-up evaluation: ${correctCnt} of ${WARMUP_ITEMS.length} correct (avg ${avgMs} ms). Saved to your screening profile.`;
+          const grid = $('#warmupOptions');
+          grid.replaceChildren();
+          const retryBtn = document.createElement('button');
+          retryBtn.type = 'button';
+          retryBtn.className = 'scr-btn secondary';
+          retryBtn.style.cssText = 'min-height:46px;padding:0.5rem 1.25rem;border-radius:999px;font-size:0.95rem;';
+          retryBtn.textContent = '↻ Try 3 Different Questions';
+          retryBtn.onclick = () => {
+            WARMUP_ITEMS = pickFreshWarmupItems(3);
+            warmupResults = [];
+            warmupIdx = 0;
+            $('#warmupFeedback').textContent = '';
+            renderWarmup();
+          };
+          grid.append(retryBtn);
+          api('/api/screening/analyze', {
+            method: 'POST',
+            body: JSON.stringify({ ageBand: selectedBand }),
+          }).then((res) => {
+            if (res?.profile) {
+              $('#warmupFeedback').textContent = `Live snapshot: ${res.profile.severityLabel} (${res.profile.pattern.replace(/_/g, ' ')}) — ${res.profile.dataQuality?.totalTrials || 0} trials recorded.`;
+            }
+          }).catch(() => {});
+          return;
+        }
+        const item = WARMUP_ITEMS[warmupIdx];
+        warmupStartMs = Date.now();
+        $('#warmupCounter').textContent = `${warmupIdx + 1} of ${WARMUP_ITEMS.length}`;
+        $('#warmupPrompt').textContent = item.prompt;
+        const grid = $('#warmupOptions');
+        grid.replaceChildren();
+        item.options.forEach((opt, i) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'scr-option-btn';
+          btn.textContent = opt;
+          btn.onclick = async () => {
+            const responseMs = Date.now() - warmupStartMs;
+            const isCorrect = i === item.answerIndex;
+            warmupResults.push({ id: item.id, correct: isCorrect, ms: responseMs });
+            $('#warmupFeedback').textContent = 'Thanks, let’s try the next one!';
+            try {
+              if (!warmupSessionId) {
+                const s = await api('/api/screening/sessions', { method: 'POST', body: JSON.stringify({ ageBand: selectedBand }) });
+                warmupSessionId = s.session.id;
+              }
+              await api('/api/screening/trials', {
+                method: 'POST',
+                body: JSON.stringify({
+                  sessionId: warmupSessionId,
+                  testKey: 'orthographic',
+                  itemId: item.id,
+                  prompt: item.prompt,
+                  response: opt,
+                  correct: isCorrect,
+                  responseMs,
+                  hesitationMs: responseMs,
+                  errorType: isCorrect ? 'none' : (item.err || 'reversal'),
+                }),
+              });
+            } catch (_) {}
+            warmupIdx++;
+            renderWarmup();
+          };
+          grid.append(btn);
+        });
+      }
+
+      function renderQuestionnaire(questions) {
+        document.querySelectorAll('#answeredByPills .scr-role-pill').forEach((btn) => {
+          btn.onclick = () => {
+            $('#answeredBy').value = btn.dataset.role;
+            document.querySelectorAll('#answeredByPills .scr-role-pill').forEach((b) => {
+              b.setAttribute('aria-pressed', String(b === btn));
+            });
+          };
+        });
+        const list = $('#qList');
+        list.replaceChildren();
+        questions.forEach((q, idx) => {
+          const row = document.createElement('div');
+          row.style.cssText = 'background:#f8faff;padding:1.15rem 1.35rem;border-radius:16px;border:1px solid #e2e8f0;';
+          const p = document.createElement('p');
+          p.style.cssText = 'margin:0 0 0.85rem;font-weight:600;font-size:1.02rem;line-height:1.7;';
+          p.textContent = `${idx + 1}. ${q.text}`;
+          const opts = document.createElement('div');
+          opts.style.cssText = 'display:flex;gap:0.9rem;flex-wrap:wrap;';
+          ['yes', 'sometimes', 'no'].forEach((val) => {
+            const label = document.createElement('label');
+            label.className = 'scr-q-choice';
+            const input = document.createElement('input');
+            input.type = 'radio';
+            input.name = q.id;
+            input.value = val;
+            label.append(input, document.createTextNode(val.charAt(0).toUpperCase() + val.slice(1)));
+            opts.append(label);
+          });
+          row.append(p, opts);
+          list.append(row);
+        });
+      }
+
+      function renderGames(tests) {
+        const grid = $('#gamesGrid');
+        grid.replaceChildren();
+
+        const isPersActive = (() => {
+          try { return !!JSON.parse(localStorage.getItem('maple_personalization_v1') || 'null')?.enabled; } catch (_) { return false; }
+        })();
+
+        // Card 1: Personalisation & Visual Comfort (making 5 cards total in the hub grid)
+        const persCard = document.createElement('article');
+        persCard.className = 'scr-game-card scr-tint-pers';
+        const persTop = document.createElement('div');
+        const persBadge = document.createElement('span');
+        persBadge.id = 'persCardBadge';
+        persBadge.className = 'scr-pill';
+        persBadge.textContent = isPersActive ? 'Active' : 'Setup';
+        const persH3 = document.createElement('h3');
+        persH3.textContent = 'Personalisation & Comfort';
+        const persP = document.createElement('p');
+        persP.textContent = 'Height, left/right eyes, colours, font & spacing';
+        persTop.append(persBadge, persH3, persP);
+
+        const persLink = document.createElement('a');
+        persLink.className = isPersActive ? 'scr-btn secondary' : 'scr-btn';
+        persLink.href = '/screen/comfort';
+        persLink.textContent = isPersActive ? 'Edit Comfort' : 'Set Comfort';
+        persCard.append(persTop, persLink);
+        grid.append(persCard);
+
+        tests.forEach((t, idx) => {
+          const card = document.createElement('article');
+          card.className = `scr-game-card scr-tint-${idx % 4}`;
+          const top = document.createElement('div');
+          const badge = document.createElement('span');
+          badge.className = 'scr-pill';
+          badge.textContent = t.completed ? 'Done' : (t.inProgress ? 'Resume' : t.minutes);
+          const h3 = document.createElement('h3');
+          h3.textContent = t.title;
+          const p = document.createElement('p');
+          p.textContent = t.subtitle;
+          top.append(badge, h3, p);
+
+          const link = document.createElement('a');
+          link.className = t.completed ? 'scr-btn secondary' : 'scr-btn';
+          link.href = `/screen/test/${encodeURIComponent(t.key)}?ageBand=${encodeURIComponent(selectedBand)}`;
+          link.textContent = t.completed ? 'Play Again' : (t.inProgress ? 'Resume Game' : 'Play Game');
+          card.append(top, link);
+          grid.append(card);
+        });
+      }
+
+      let pendingPersonalisation = null;
+
+      async function showPersonaliseOptions(answers = {}) {
+        let profile = null;
+        try {
+          const res = await api('/api/screening/analyze', {
+            method: 'POST',
+            body: JSON.stringify({ ageBand: selectedBand }),
+          });
+          profile = res.profile;
+        } catch (_) {}
+
+        const ortErrors = profile?.skillScores?.orthographic_knowledge?.errorCounts?.reversal || 0;
+        const hasBDLag = ortErrors > 0 || answers.q_spelling_diff === 'yes' || answers.q_spelling_diff === 'sometimes' || profile?.pattern === 'surface_orthographic';
+        const hasPhonLag = profile?.pattern === 'phonological' || profile?.pattern === 'double_deficit' || answers.q_letter_sounds === 'yes';
+
+        pendingPersonalisation = {
+          enabled: true,
+          dyslexiaFont: true,
+          wideSpacing: true,
+          warmTint: true,
+          bdDistinction: hasBDLag,
+          audioSupport: hasPhonLag,
+        };
+
+        const reasons = [];
+        if (hasBDLag) reasons.push('b/d visual colour-underline distinction');
+        if (hasPhonLag) reasons.push('audio & phonics support');
+        reasons.push('OpenDyslexic font, wider spacing & calm warm tint');
+
+        $('#personaliseSummary').textContent = `Based on your responses, we can activate: ${reasons.join(', ')}.`;
+        $('#personaliseChoiceCard').hidden = false;
+        $('#personaliseChoiceCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+
+      $('#applyPersonaliseBtn').addEventListener('click', async () => {
+        if (pendingPersonalisation) {
+          window.ScreeningA11y?.savePersonalization(pendingPersonalisation);
+          await api('/api/me/accessibility', {
+            method: 'PATCH',
+            body: JSON.stringify({
+              font_family: 'OpenDyslexic',
+              letter_spacing: 0.06,
+              line_height: 1.85,
+              overlay_tint: 'warm',
+              reading_ruler: 1,
+              tts_highlight: 1,
+              enabled_modules_json: { bd_distinction: pendingPersonalisation.bdDistinction, audio: pendingPersonalisation.audioSupport },
+            }),
+          }).catch(() => {});
+        }
+        window.location.href = '/screen/result';
+      });
+
+      $('#useDefaultBtn').addEventListener('click', () => {
+        window.ScreeningA11y?.savePersonalization({ enabled: false });
+        try { localStorage.setItem('dyslexiaMode', 'false'); } catch (_) {}
+        window.location.href = '/screen/result';
+      });
+
+      $('#saveQBtn').addEventListener('click', async () => {
+        const answers = {};
+        (overviewData?.questionnaireQuestions || []).forEach((q) => {
+          const checked = document.querySelector(`input[name="${q.id}"]:checked`);
+          if (checked) answers[q.id] = checked.value;
+        });
+        try {
+          await api('/api/screening/questionnaire', {
+            method: 'POST',
+            body: JSON.stringify({ answeredBy: $('#answeredBy').value, answers }),
+          });
+          $('#qBadge').textContent = 'Saved';
+          $('#qStatus').textContent = 'Questionnaire saved! Thank you.';
+          await showPersonaliseOptions(answers);
+        } catch (err) {
+          $('#qStatus').textContent = err.message;
+        }
+      });
+
+      $('#analyzeBtn').addEventListener('click', async () => {
+        $('#analyzeStatus').textContent = 'Preparing your summary...';
+        await showPersonaliseOptions({});
+        $('#analyzeStatus').textContent = '';
+      });
+
+      document.addEventListener('DOMContentLoaded', async () => {
+        window.ScreeningA11y?.loadAndApplyA11y();
+        window.AddiCompanion?.mount({ message: 'Pick your age group, try the quick b/d warm-up, and play any game!' });
+        try {
+          overviewData = await api('/api/screening/overview');
+          if (overviewData.user.role !== 'student') {
+            $('#gateStatus').textContent = `Signed in as ${overviewData.user.name} (${overviewData.user.role}). Guardians and doctors can view linked student results on the Results page.`;
+            return;
+          }
+          $('#gateStatus').textContent = `Hi ${overviewData.user.name}!`;
+          $('#ageSection').hidden = false;
+          try {
+            const savedBand = localStorage.getItem('screening_age_band');
+            if (savedBand && overviewData.ageBands.includes(savedBand)) selectedBand = savedBand;
+          } catch (_) {}
+          renderAgeCards(overviewData.ageBands || []);
+          initPersonaliseSetup();
+          renderWarmup();
+          if (overviewData.questionnaireDone) $('#qBadge').textContent = 'Completed';
+          renderQuestionnaire(overviewData.questionnaireQuestions || []);
+          $('#progressText').textContent = `${overviewData.completedCount} of ${overviewData.totalTests} games done`;
+          $('#progressWrap').setAttribute('aria-valuenow', String(overviewData.completedCount));
+          $('#progressBar').style.width = `${Math.round((overviewData.completedCount / overviewData.totalTests) * 100)}%`;
+          renderGames(overviewData.tests || []);
+          updateConsentGate();
+        } catch (err) {
+          $('#gateStatus').textContent = err.message;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

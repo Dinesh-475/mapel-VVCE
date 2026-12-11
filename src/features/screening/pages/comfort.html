@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Comfort &amp; Personalisation | DyslexiAide</title>
+  <link rel="stylesheet" href="/@shared/styles/style.css">
+  <link rel="stylesheet" href="screening.css">
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <script defer src="screening-a11y.js"></script>
+  <style>
+    .comf-shell { max-width: 780px; margin: 0 auto; padding: clamp(1rem, 3vw, 2rem); }
+    .comf-card { padding: clamp(1.5rem, 3vw, 2.25rem); border-radius: 22px; }
+    .comf-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.9rem; margin: 1.25rem 0; }
+    .comf-pill-btn {
+      min-height: 54px;
+      padding: 0.7rem 1.1rem;
+      border-radius: 16px;
+      border: 1.5px solid #cbd5e1;
+      background: #fff;
+      color: #1e293b;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .comf-pill-btn[aria-pressed="true"] {
+      border-color: #4f46e5;
+      background: #eef2ff;
+      color: #3730a3;
+      box-shadow: 0 2px 10px rgba(79, 70, 229, 0.14);
+    }
+    .comf-preview {
+      padding: 1rem 1.25rem;
+      border-radius: 16px;
+      border: 1px solid #cbd5e1;
+      margin: 1rem 0 0;
+      transition: all 0.2s ease;
+    }
+    .comf-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-top: 1.5rem;
+    }
+  </style>
+</head>
+<body class="screening-body">
+  <main class="comf-shell">
+    <header class="scr-header">
+      <a class="scr-brand" href="/screen">← Screening Hub</a>
+      <nav class="scr-nav" aria-label="Comfort setup controls">
+        <button class="btn-dyslexia" id="dyslexia-toggle" type="button" aria-pressed="false" style="min-height:40px;padding:0.4rem 0.85rem;">
+          <i class="ph ph-text-aa"></i> Dyslexia Mode
+        </button>
+      </nav>
+    </header>
+
+    <section class="scr-card comf-card" aria-live="polite">
+      <span id="stepPill" class="scr-pill">Step 1 of 6</span>
+      <h1 id="stepTitle" style="margin:0.75rem 0 0.35rem;font-size:1.45rem;">What is your height?</h1>
+      <p id="stepSub" style="margin:0 0 1rem;color:var(--scr-muted);">This helps us understand your comfortable reading distance.</p>
+
+      <div id="stepBody"></div>
+
+      <div class="comf-nav">
+        <button id="backBtn" type="button" class="scr-btn secondary" style="min-height:44px;padding:0.5rem 1.15rem;">← Back</button>
+        <div style="display:flex;gap:0.65rem;flex-wrap:wrap;">
+          <button id="skipBtn" type="button" class="scr-btn secondary" style="min-height:44px;padding:0.5rem 1.15rem;">Skip Question →</button>
+          <button id="nextBtn" type="button" class="scr-btn" style="min-height:44px;padding:0.5rem 1.35rem;">Next →</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+      const $ = (s) => document.querySelector(s);
+      const TINT_HEX = {
+        warm: '#fdf6e3',
+        cream: '#fff8e7',
+        blue: '#eef6ff',
+        green: '#eefbf3',
+        lavender: '#f5f3ff',
+        default: '#ffffff',
+      };
+
+      const state = (() => {
+        try {
+          const saved = JSON.parse(localStorage.getItem('maple_personalization_v1') || 'null');
+          if (saved) return { ...saved, enabled: true };
+        } catch (_) {}
+        return {
+          enabled: true,
+          heightCm: '',
+          visionProblem: false,
+          leftEye: { condition: 'normal', note: '' },
+          rightEye: { condition: 'normal', note: '' },
+          overlayTint: 'warm',
+          customBgColor: '#fdf6e3',
+          customTextColor: '',
+          warmTint: true,
+          fontFamily: 'OpenDyslexic',
+          dyslexiaFont: true,
+          textScale: 1.15,
+          lineHeight: 1.85,
+          letterSpacing: 0.07,
+          wideSpacing: true,
+          bdDistinction: true,
+          readingRuler: true,
+          ttsHighlight: true,
+          audioSupport: false,
+          reducedMotion: false,
+        };
+      })();
+
+      let step = 0;
+      const TOTAL = 6;
+
+      function pillBtn(label, active, onClick, extraStyle = '') {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'comf-pill-btn';
+        b.setAttribute('aria-pressed', String(active));
+        if (extraStyle) b.style.cssText = extraStyle;
+        b.textContent = label;
+        b.onclick = onClick;
+        return b;
+      }
+
+      function previewBox() {
+        const box = document.createElement('div');
+        box.className = 'comf-preview';
+        box.style.background = state.overlayTint === 'custom' ? (state.customBgColor || '#fdf6e3') : (TINT_HEX[state.overlayTint] || '#fdf6e3');
+        const lbl = document.createElement('div');
+        lbl.style.cssText = 'font-size:0.75rem;font-weight:700;color:#64748b;margin-bottom:0.25rem;';
+        lbl.textContent = 'LIVE READING PREVIEW';
+        const p = document.createElement('p');
+        p.style.margin = '0';
+        p.style.color = state.customTextColor || '#1e293b';
+        p.style.fontFamily = state.fontFamily === 'OpenDyslexic' ? 'OpenDyslexic, Verdana, sans-serif' : state.fontFamily === 'rounded' ? 'Nunito, system-ui, sans-serif' : 'system-ui, sans-serif';
+        p.style.fontSize = `${Math.round((state.textScale || 1) * 100)}%`;
+        p.style.lineHeight = String(state.lineHeight || 1.85);
+        p.style.letterSpacing = `${state.letterSpacing ?? 0.07}em`;
+        p.textContent = 'Bob and Dan read bright books daily at their own calm pace.';
+        if (state.bdDistinction) window.ScreeningA11y?.applyBDDistinction(p);
+        box.append(lbl, p);
+        return box;
+      }
+
+      function renderStep() {
+        $('#stepPill').textContent = `Step ${step + 1} of ${TOTAL}`;
+        $('#backBtn').style.visibility = step === 0 ? 'hidden' : 'visible';
+        $('#skipBtn').style.display = step === TOTAL - 1 ? 'none' : 'inline-flex';
+        $('#nextBtn').textContent = step === TOTAL - 1 ? 'Save & Return to Hub →' : 'Next →';
+
+        const body = $('#stepBody');
+        body.replaceChildren();
+
+        if (step === 0) {
+          $('#stepTitle').textContent = 'What is your height?';
+          $('#stepSub').textContent = 'Enter your height in cm or pick a quick estimate.';
+          const grid = document.createElement('div');
+          grid.className = 'comf-choices';
+          [110, 130, 150, 170].forEach((cm) => {
+            grid.append(pillBtn(`${cm} cm`, Number(state.heightCm) === cm, () => {
+              state.heightCm = cm;
+              renderStep();
+            }));
+          });
+          const inp = document.createElement('input');
+          inp.type = 'number';
+          inp.min = '50';
+          inp.max = '240';
+          inp.placeholder = 'Or type exact height (cm)';
+          inp.value = state.heightCm || '';
+          inp.style.cssText = 'width:100%;max-width:260px;min-height:48px;padding:0.5rem 0.9rem;border-radius:14px;border:1.5px solid #cbd5e1;font-size:1rem;';
+          inp.oninput = () => { state.heightCm = inp.value ? Number(inp.value) : ''; };
+          body.append(grid, inp);
+        } else if (step === 1) {
+          $('#stepTitle').textContent = 'Do you have any vision problem?';
+          $('#stepSub').textContent = 'If yes, tell us about your left and right eye.';
+          const grid = document.createElement('div');
+          grid.className = 'comf-choices';
+          grid.append(
+            pillBtn('No, clear vision', !state.visionProblem, () => {
+              state.visionProblem = false;
+              step++;
+              renderStep();
+            }),
+            pillBtn('Yes, specify left & right eye', state.visionProblem, () => {
+              state.visionProblem = true;
+              renderStep();
+            })
+          );
+          body.append(grid);
+
+          if (state.visionProblem) {
+            const eyeGrid = document.createElement('div');
+            eyeGrid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;background:#fffbeb;padding:1rem;border-radius:16px;border:1px solid #fde68a;';
+            [['leftEye', 'Left Eye'], ['rightEye', 'Right Eye']].forEach(([key, label]) => {
+              const wrap = document.createElement('div');
+              const h = document.createElement('strong');
+              h.style.cssText = 'display:block;margin-bottom:0.35rem;';
+              h.textContent = label;
+              const sel = document.createElement('select');
+              sel.style.cssText = 'width:100%;min-height:42px;padding:0.35rem 0.6rem;border-radius:10px;border:1px solid #cbd5e1;margin-bottom:0.45rem;';
+              [
+                ['normal', 'Normal / Clear'],
+                ['myopia', 'Nearsighted (Myopia)'],
+                ['hyperopia', 'Farsighted (Hyperopia)'],
+                ['astigmatism', 'Astigmatism'],
+                ['tracking', 'Tracking / Lazy eye'],
+                ['other', 'Other'],
+              ].forEach(([v, txt]) => {
+                const o = document.createElement('option');
+                o.value = v;
+                o.textContent = txt;
+                if ((state[key]?.condition || 'normal') === v) o.selected = true;
+                sel.append(o);
+              });
+              sel.onchange = () => { state[key] = { ...(state[key] || {}), condition: sel.value }; };
+              const note = document.createElement('input');
+              note.type = 'text';
+              note.placeholder = 'Power or note (optional)';
+              note.value = state[key]?.note || '';
+              note.style.cssText = 'width:100%;min-height:38px;padding:0.35rem 0.6rem;border-radius:10px;border:1px solid #cbd5e1;';
+              note.oninput = () => { state[key] = { ...(state[key] || {}), note: note.value }; };
+              wrap.append(h, sel, note);
+              eyeGrid.append(wrap);
+            });
+            body.append(eyeGrid);
+          }
+        } else if (step === 2) {
+          $('#stepTitle').textContent = 'Which background colour feels best?';
+          $('#stepSub').textContent = 'Tap a colour to preview it right below.';
+          const grid = document.createElement('div');
+          grid.className = 'comf-choices';
+          [
+            ['warm', 'Warm Cream', '#fdf6e3'],
+            ['cream', 'Soft Peach', '#fff8e7'],
+            ['blue', 'Calm Blue', '#eef6ff'],
+            ['green', 'Mint Green', '#eefbf3'],
+            ['lavender', 'Soft Lavender', '#f5f3ff'],
+            ['default', 'Default White', '#ffffff'],
+          ].forEach(([val, name, hex]) => {
+            grid.append(pillBtn(name, state.overlayTint === val, () => {
+              state.overlayTint = val;
+              state.warmTint = val === 'warm';
+              renderStep();
+            }, `background:${hex};`));
+          });
+
+          const customRow = document.createElement('div');
+          customRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:1rem;align-items:center;padding:0.85rem 1rem;border-radius:16px;border:1.5px solid ' + (state.overlayTint === 'custom' ? '#4f46e5' : '#cbd5e1') + ';background:#f8faff;margin-bottom:0.75rem;';
+
+          const bgWrap = document.createElement('label');
+          bgWrap.style.cssText = 'display:inline-flex;align-items:center;gap:0.55rem;font-weight:700;font-size:0.92rem;cursor:pointer;';
+          const bgPicker = document.createElement('input');
+          bgPicker.type = 'color';
+          bgPicker.value = state.customBgColor || '#fdf6e3';
+          bgPicker.style.cssText = 'width:40px;height:36px;border:none;border-radius:8px;cursor:pointer;background:transparent;';
+          const previewEl = previewBox();
+          bgPicker.oninput = () => {
+            state.overlayTint = 'custom';
+            state.warmTint = false;
+            state.customBgColor = bgPicker.value;
+            previewEl.style.background = bgPicker.value;
+            customRow.style.borderColor = '#4f46e5';
+            grid.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', 'false'));
+          };
+          bgWrap.append(bgPicker, document.createTextNode('Custom Background Colour'));
+
+          const txtWrap = document.createElement('label');
+          txtWrap.style.cssText = 'display:inline-flex;align-items:center;gap:0.55rem;font-weight:700;font-size:0.92rem;cursor:pointer;';
+          const txtPicker = document.createElement('input');
+          txtPicker.type = 'color';
+          txtPicker.value = state.customTextColor || '#1e293b';
+          txtPicker.style.cssText = 'width:40px;height:36px;border:none;border-radius:8px;cursor:pointer;background:transparent;';
+          txtPicker.oninput = () => {
+            state.customTextColor = txtPicker.value;
+            const pNode = previewEl.querySelector('p');
+            if (pNode) pNode.style.color = txtPicker.value;
+          };
+          txtWrap.append(txtPicker, document.createTextNode('Custom Text Colour'));
+
+          customRow.append(bgWrap, txtWrap);
+          body.append(grid, customRow, previewEl);
+        } else if (step === 3) {
+          $('#stepTitle').textContent = 'Choose your font & text size';
+          $('#stepSub').textContent = 'Pick the lettering and size that feel easiest to read.';
+          const fGrid = document.createElement('div');
+          fGrid.className = 'comf-choices';
+          [['OpenDyslexic', 'OpenDyslexic'], ['sans', 'Clean Sans'], ['rounded', 'Soft Rounded']].forEach(([v, lbl]) => {
+            fGrid.append(pillBtn(lbl, state.fontFamily === v, () => {
+              state.fontFamily = v;
+              state.dyslexiaFont = v === 'OpenDyslexic';
+              renderStep();
+            }));
+          });
+          const sGrid = document.createElement('div');
+          sGrid.className = 'comf-choices';
+          [[0.95, 'Small (95%)'], [1, 'Normal (100%)'], [1.15, 'Large (115%)'], [1.3, 'Extra Large (130%)']].forEach(([v, lbl]) => {
+            sGrid.append(pillBtn(lbl, Number(state.textScale) === v, () => {
+              state.textScale = v;
+              renderStep();
+            }));
+          });
+          body.append(fGrid, sGrid, previewBox());
+        } else if (step === 4) {
+          $('#stepTitle').textContent = 'Choose line & letter spacing';
+          $('#stepSub').textContent = 'More space between lines and letters reduces visual crowding.';
+          const lGrid = document.createElement('div');
+          lGrid.className = 'comf-choices';
+          [[1.4, 'Line 1.4'], [1.65, 'Line 1.65'], [1.85, 'Line 1.85'], [2.1, 'Line 2.1']].forEach(([v, lbl]) => {
+            lGrid.append(pillBtn(lbl, Number(state.lineHeight) === v, () => {
+              state.lineHeight = v;
+              renderStep();
+            }));
+          });
+          const cGrid = document.createElement('div');
+          cGrid.className = 'comf-choices';
+          [[0, 'Letters 0em'], [0.04, 'Letters 0.04em'], [0.07, 'Letters 0.07em'], [0.10, 'Letters 0.10em']].forEach(([v, lbl]) => {
+            cGrid.append(pillBtn(lbl, Number(state.letterSpacing) === v, () => {
+              state.letterSpacing = v;
+              state.wideSpacing = v >= 0.04;
+              renderStep();
+            }));
+          });
+          body.append(lGrid, cGrid, previewBox());
+        } else {
+          $('#stepTitle').textContent = 'Which helpful tools do you want?';
+          $('#stepSub').textContent = 'Tap to toggle any reading or focus helper.';
+          const tGrid = document.createElement('div');
+          tGrid.className = 'comf-choices';
+          [
+            ['bdDistinction', 'b / d Colour Distinction'],
+            ['readingRuler', 'Reading Ruler Guide'],
+            ['ttsHighlight', 'Read-Aloud Highlighting'],
+            ['audioSupport', 'Phonics Audio Hints'],
+            ['reducedMotion', 'Reduced Motion'],
+          ].forEach(([key, lbl]) => {
+            tGrid.append(pillBtn(lbl, Boolean(state[key]), () => {
+              state[key] = !state[key];
+              renderStep();
+            }));
+          });
+          body.append(tGrid, previewBox());
+        }
+      }
+
+      async function saveAndReturn() {
+        window.ScreeningA11y?.savePersonalization(state);
+        try {
+          await fetch('/api/me/accessibility', {
+            method: 'PATCH',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              font_family: state.fontFamily,
+              letter_spacing: state.letterSpacing,
+              line_height: state.lineHeight,
+              text_scale: state.textScale,
+              overlay_tint: state.overlayTint,
+              bg_color: state.overlayTint === 'custom' ? state.customBgColor : undefined,
+              text_color: state.customTextColor || undefined,
+              reading_ruler: state.readingRuler ? 1 : 0,
+              tts_highlight: state.ttsHighlight ? 1 : 0,
+              reduced_motion: state.reducedMotion ? 1 : 0,
+              enabled_modules_json: {
+                bd_distinction: state.bdDistinction,
+                audio: state.audioSupport,
+                height_cm: state.heightCm || null,
+                vision_problem: state.visionProblem,
+                left_eye: state.leftEye,
+                right_eye: state.rightEye,
+              },
+            }),
+          });
+        } catch (_) {}
+        window.location.href = '/screen';
+      }
+
+      $('#backBtn').onclick = () => { if (step > 0) { step--; renderStep(); } };
+      $('#skipBtn').onclick = () => { if (step < TOTAL - 1) { step++; renderStep(); } };
+      $('#nextBtn').onclick = () => {
+        if (step < TOTAL - 1) {
+          step++;
+          renderStep();
+        } else {
+          saveAndReturn();
+        }
+      };
+
+      document.addEventListener('DOMContentLoaded', () => {
+        window.ScreeningA11y?.loadAndApplyA11y();
+        renderStep();
+      });
+    })();
+  </script>
+</body>
+</html>
