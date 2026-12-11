@@ -9,7 +9,7 @@
     catch (_) { return fallback; }
   };
   const featureBase = "/features/dyslexia-aide";
-  const routes = { home: "/home", "reading-assistant": "/read", "visual-story": "/story", "mind-mapping": "/mindmap", "phonics-learning": "/phonics", games: "/games", "audio-learning": "/audio", "text-to-speech": "/speak", "writing-helper": "/write", settings: "/settings", progress: "/progress", neurolens: "/neuro" };
+  const routes = { home: "/home", "reading-assistant": "/read", "visual-story": "/story", "mind-mapping": "/mindmap", "phonics-learning": "/phonics", games: "/games", "audio-learning": "/audio", "text-to-speech": "/speak", "writing-helper": "/write", settings: "/settings", progress: "/progress", neurolens: "/neuro", screening: "/screen" };
   const shortPages = { "/home": "home", "/read": "reading-assistant", "/story": "visual-story", "/mindmap": "mind-mapping", "/phonics": "phonics-learning", "/games": "games", "/audio": "audio-learning", "/speak": "text-to-speech", "/write": "writing-helper", "/settings": "settings", "/neuro": "neurolens" };
   const page = shortPages[location.pathname.replace(/\/$/, "")] || location.pathname.match(/\/features\/dyslexia-aide\/([^/]+)/)?.[1] || "home";
   const isProgressDashboard = location.pathname === "/progress" || location.pathname.includes("/progress-dashboard/");
@@ -19,6 +19,7 @@
   const links = [
     ["home", "ph-fill ph-house", "Home"],
     ["reading-assistant", "ph ph-book-open-text", "Reading Assistant"],
+    ["screening", "ph ph-sparkle", "Reading Check-in"],
     ["visual-story", "ph ph-film-strip", "Visual Story Mode"],
     ["mind-mapping", "ph ph-share-network", "Mind Mapping"],
     ["phonics-learning", "ph ph-text-aa", "Phonics Learning"],

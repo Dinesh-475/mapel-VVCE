@@ -31,7 +31,7 @@ app.get('/maple-analytics.js', (_req, res) => res.sendFile(path.resolve(__dirnam
 app.get('/style.css', (_req, res) => res.sendFile(path.resolve(__dirname, '../shared/styles/style.css')));
 
 // DyslexiaAide is the app's default and only learning mode.
-app.get(['/', '/index.html'], (_req, res) => res.redirect(302, '/home'));
+app.get(['/', '/index.html'], (req, res) => res.redirect(302, req.query.login === '1' ? '/login' : '/home'));
 
 // Registry discovery endpoint for client-side sidebar/topbar/router
 app.get('/api/registry', (req, res) => {

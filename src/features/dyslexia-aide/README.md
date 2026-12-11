@@ -24,3 +24,7 @@ Every DyslexiaAide page uses `shared/sidebar.js` and `shared/sidebar.css`. Keep 
 ## Existing URLs
 
 The dashboard and feature links use the canonical folder routes, such as `/read`. Root-level `.html` files remain as redirect aliases for bookmarks and older pages.
+
+## Screening and support portals
+
+The screening and support portals use the short routes `/screen`, `/doctor`, `/guardian`, `/login`, and `/tasks`. Run `npm run migrate` before first use. Bootstrap the first doctor account with `DOCTOR_EMAIL`, `DOCTOR_PASSWORD` (10 or more characters), optional `DOCTOR_NAME`, then run `node scripts/seed-doctor.js`. Doctors create one-time invite codes for students and guardians.

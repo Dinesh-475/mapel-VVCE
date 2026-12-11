@@ -7,6 +7,7 @@ const { getEnabledFeatures } = require('../src/registry');
 
 const root = path.resolve(__dirname, '..');
 const enabledFeatures = getEnabledFeatures();
+const requiredPortalFeatures = ['screening', 'doctor-portal', 'guardian-portal'];
 
 // Collect all JS files under src/ and scripts/
 const jsFiles = [
@@ -54,6 +55,21 @@ for (const feature of enabledFeatures) {
 }
 
 const failures = [];
+
+for (const id of requiredPortalFeatures) {
+  const feature = enabledFeatures.find((item) => item.id === id);
+  if (!feature) { failures.push(`Required feature is missing or disabled: ${id}`); continue; }
+  for (const required of ['feature.config.js', 'README.md', 'api/routes.js']) {
+    if (!fs.existsSync(path.join(feature.dir, required))) failures.push(`${id} is missing ${required}`);
+  }
+  const migrationDir = path.join(feature.dir, 'db/migrations');
+  if (!fs.existsSync(migrationDir) || !fs.readdirSync(migrationDir).some((file) => file.endsWith('.sql') && !file.endsWith('.down.sql'))) {
+    failures.push(`${id} is missing an up migration in db/migrations`);
+  }
+  for (const route of feature.routes || []) {
+    if (!fs.existsSync(path.resolve(feature.dir, route.page))) failures.push(`${id} route ${route.path} points to missing page ${route.page}`);
+  }
+}
 
 for (const file of jsFiles) {
   const result = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
