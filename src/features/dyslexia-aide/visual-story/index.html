@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Visual Story Mode – DyslexiAide</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&family=Orbitron:wght@400;600&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <link rel="stylesheet" href="../../../style.css" />
+  <style>
+    /* Visual Story specific tweaks – keep pastel, glass, rounded */
+    .visual-story-section { max-width: 960px; margin: 2rem auto; padding: 2rem; background: var(--glass-bg); border-radius: var(--radius-xl); backdrop-filter: blur(12px); }
+    .visual-story-section h2 { font-family: var(--font-main); color: var(--primary); text-align: center; margin-bottom: 1rem; }
+    .visual-story-section textarea { width: 100%; min-height: 120px; padding: 0.8rem; border: 2px solid var(--primary-light); border-radius: var(--radius-lg); font-family: var(--font-main); resize: vertical; background: var(--bg-color); color: var(--text-primary); }
+    .visual-story-section .btn-primary { display: block; width: 100%; margin-top: 1rem; background: var(--primary); color: #fff; border: none; border-radius: var(--radius-lg); padding: 1rem; font-size: 1.1rem; font-weight: bold; cursor: pointer; transition: background 0.3s ease; }
+    .visual-story-section .btn-primary:hover { background: var(--primary-hover); }
+    .visual-story-section #loading { text-align: center; margin-top: 1rem; font-size: 1.2rem; color: var(--primary); }
+    .visual-story-section .video-container { width: 100%; margin-top: 1.5rem; border-radius: var(--radius-lg); overflow: hidden; background: rgba(0,0,0,0.1); aspect-ratio: 16/9; display: none; }
+    .visual-story-section .video-container.active { display: block; }
+    .visual-story-section iframe { width: 100%; height: 100%; border: none; }
+    .joony-loading { display: flex; align-items: center; justify-content: center; margin-top: 1rem; }
+    .joony-loading i { animation: spin 2s linear infinite; font-size: 2rem; color: var(--primary); }
+    .hidden { display: none; }
+    .visual-story-section textarea { margin-top: 1rem; }
+  </style>
+
+    <link href="https://fonts.googleapis.com/css2?family=OpenDyslexic:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../shared/sidebar.css">
+    <script defer src="../shared/sidebar.js"></script>
+</head>
+<body class="dyslexia-layout">
+  <aside class="dyslexia-sidebar" data-dyslexia-sidebar aria-label="DyslexiAide navigation"></aside>
+  <main class="main-content">
+    <header class="top-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; padding: 0 16px;">
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <a href="/home" title="Go Back" style="width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: white; color: var(--text-secondary); box-shadow: var(--card-shadow); text-decoration: none;">
+          <i class="ph-bold ph-arrow-left" style="font-size: 18px;"></i>
+        </a>
+      </div>
+      <div class="header-actions" style="display: flex; align-items: center; gap: 12px;">
+        <a href="/home" class="btn-exit" style="text-decoration: none; display: flex; align-items: center; gap: 8px; background: #f1f5f9; color: #64748b; padding: 10px 20px; border-radius: 50px; font-weight: 700; font-size: 14px; transition: all 0.3s ease;">
+          <i class="ph-bold ph-leaf"></i> Back to Home
+        </a>
+      </div>
+    </header>
+    <section class="visual-story-section">
+      <h2>Visual Story Mode</h2>
+      <p style="text-align:center; color:var(--text-secondary);">Turn any lesson, topic or PDF into a short animated cartoon with Joony narrating.</p>
+      <textarea id="topic-input" placeholder="e.g. The Water Cycle, Photosynthesis, Ancient Egypt…"></textarea>
+      <button id="gen-btn" class="btn-primary">Generate Visual Story</button>
+      <div id="loading" class="hidden">Searching… <span class="joony-loading"><i class="ph-fill ph-spinner"></i></span></div>
+      
+      <div id="video-wrapper" class="video-container" style="position: relative; height: auto; aspect-ratio: auto; background: transparent; padding: 0;">
+        <div style="position: absolute; top: 1rem; left: 1rem; z-index: 10; background: var(--primary); color: white; font-size: 0.75rem; font-weight: bold; padding: 6px 12px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.2);">BEST PICK</div>
+        <div style="aspect-ratio: 16/9; width: 100%; border-radius: var(--radius-lg); overflow: hidden; background: #000; margin-bottom: 2rem; box-shadow: var(--shadow-lg);">
+          <iframe id="story-video" src="" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="width: 100%; height: 100%; border: none;"></iframe>
+        </div>
+        
+        <div id="related-stories" class="hidden">
+           <h3 style="font-size: 1.1rem; margin-bottom: 1rem; color: var(--text-primary);">More for you</h3>
+           <div id="related-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem;">
+              <!-- Related videos will be injected here -->
+           </div>
+        </div>
+      </div>
+    </section>
+    <section class="visual-story-section" style="margin-top: 0;">
+      <h2 style="font-size: 1.4rem; margin-bottom: 1.5rem;">Recommended Stories</h2>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem;">
+        
+        <!-- Story 1 -->
+        <div class="video-card group" onclick="openVideo('zafiGBrFkRM', 'What is Dyslexia? - TED-Ed')" style="cursor: pointer; position: relative; background: var(--bg-color); padding: 0.8rem; border-radius: var(--radius-lg); border: 1px solid var(--primary-light); transition: transform 0.3s ease;">
+          <div style="position: absolute; top: 1.2rem; left: 1.2rem; z-index: 10; background: var(--primary); color: white; font-size: 0.6rem; font-weight: bold; padding: 4px 8px; border-radius: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">BEST PICK</div>
+          <div style="aspect-ratio: 16/9; border-radius: 8px; overflow: hidden; margin-bottom: 0.8rem; position: relative;">
+            <img src="https://img.youtube.com/vi/zafiGBrFkRM/mqdefault.jpg" alt="Thumbnail" style="width: 100%; hieght: 100%; object-fit: cover;">
+            <div style="position: absolute; inset: 0; background: rgba(0,0,0,0.1); display: flex; align-items: center; justify-content: center;">
+              <div style="width: 40px; height: 40px; border-radius: 50%; background: white; color: var(--primary); display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(0,0,0,0.2);">
+                <i class="ph-fill ph-play" style="margin-left: 3px;"></i>
+              </div>
+            </div>
+          </div>
+          <h4 style="font-size: 0.95rem; margin-bottom: 0.3rem; color: var(--text-primary);">What is Dyslexia? - TED-Ed</h4>
+          <p style="font-size: 0.8rem; color: var(--text-secondary);">Animated educational story</p>
+        </div>
+
+        <!-- Story 2 -->
+        <div class="video-card" onclick="openVideo('L_rQnFhE1Hk', 'Dyslexia: A Hidden Disability')" style="cursor: pointer; background: var(--bg-color); padding: 0.8rem; border-radius: var(--radius-lg); border: 1px solid var(--primary-light); transition: transform 0.3s ease;">
+          <div style="aspect-ratio: 16/9; border-radius: 8px; overflow: hidden; margin-bottom: 0.8rem; position: relative;">
+            <img src="https://img.youtube.com/vi/L_rQnFhE1Hk/mqdefault.jpg" alt="Thumbnail" style="width: 100%; hieght: 100%; object-fit: cover;">
+            <div style="position: absolute; inset: 0; background: rgba(0,0,0,0.1); display: flex; align-items: center; justify-content: center;">
+              <div style="width: 40px; height: 40px; border-radius: 50%; background: white; color: var(--primary); display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(0,0,0,0.2);">
+                <i class="ph-fill ph-play" style="margin-left: 3px;"></i>
+              </div>
+            </div>
+          </div>
+          <h4 style="font-size: 0.95rem; margin-bottom: 0.3rem; color: var(--text-primary);">Dyslexia: A Hidden Disability</h4>
+          <p style="font-size: 0.8rem; color: var(--text-secondary);">Inspiring personal visual story</p>
+        </div>
+
+        <!-- Story 3 -->
+        <div class="video-card" onclick="openVideo('S_8Q7ZpY6-Y', 'How to Read with Focus')" style="cursor: pointer; background: var(--bg-color); padding: 0.8rem; border-radius: var(--radius-lg); border: 1px solid var(--primary-light); transition: transform 0.3s ease;">
+          <div style="aspect-ratio: 16/9; border-radius: 8px; overflow: hidden; margin-bottom: 0.8rem; position: relative;">
+            <img src="https://img.youtube.com/vi/S_8Q7ZpY6-Y/mqdefault.jpg" alt="Thumbnail" style="width: 100%; hieght: 100%; object-fit: cover;">
+            <div style="position: absolute; inset: 0; background: rgba(0,0,0,0.1); display: flex; align-items: center; justify-content: center;">
+              <div style="width: 40px; height: 40px; border-radius: 50%; background: white; color: var(--primary); display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(0,0,0,0.2);">
+                <i class="ph-fill ph-play" style="margin-left: 3px;"></i>
+              </div>
+            </div>
+          </div>
+          <h4 style="font-size: 0.95rem; margin-bottom: 0.3rem; color: var(--text-primary);">How to Read with Focus</h4>
+          <p style="font-size: 0.8rem; color: var(--text-secondary);">Tips and tricks visual guide</p>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <!-- Video Modal -->
+  <div id="video-modal" style="position: fixed; inset: 0; z-index: 10000; display: none; align-items: center; justify-content: center; padding: 1.5rem;">
+    <div style="position: absolute; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(8px);" onclick="closeVideo()"></div>
+    <div style="position: relative; z-index: 1; width: 100%; max-width: 900px; background: var(--glass-bg); border-radius: 24px; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.1);">
+      <div style="padding: 1rem 1.5rem; border-bottom: 1px solid rgba(0,0,0,0.05); display: flex; justify-content: space-between; align-items: center;">
+        <h3 id="modal-title" style="font-family: var(--font-main); font-weight: 600; color: var(--primary);">Story Player</h3>
+        <button onclick="closeVideo()" style="width: 36px; height: 36px; border-radius: 50%; border: none; background: rgba(0,0,0,0.05); color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; justify-content: center;">
+          <i class="ph-bold ph-x"></i>
+        </button>
+      </div>
+      <div style="aspect-ratio: 16/9; background: #000;">
+        <iframe id="modal-iframe" style="width: 100%; height: 100%; border: none;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+      </div>
+    </div>
+  </div>
+
+  <script src="../../../shared/api-client.js"></script>
+  <script>
+    const generateBtn = document.getElementById('gen-btn');
+    const loadingEl = document.getElementById('loading');
+    const videoWrapper = document.getElementById('video-wrapper');
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, (char) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+      })[char]);
+    }
+    async function generateVisualStory() {
+      const topic = document.getElementById('topic-input').value.trim();
+      if (!topic) { alert('Please enter a topic or lesson description.'); return; }
+      
+      generateBtn.disabled = true;
+      generateBtn.innerText = 'Searching...';
+      loadingEl.classList.remove('hidden');
+      videoWrapper.classList.remove('active');
+      document.getElementById('related-stories').classList.add('hidden');
+      
+      try {
+        const response = await MapleAPI.request(`/youtube/search?q=${encodeURIComponent(topic)}`);
+        const data = await response.json();
+
+        if (!response.ok) throw new Error(data.error || `Search failed (${response.status})`);
+        if (data.error) throw new Error(data.error.message);
+
+        if (data.items && data.items.length > 0) {
+          loadingEl.classList.add('hidden');
+          
+          // Main video (Best Pick)
+          const mainVideoId = data.items[0].id.videoId;
+          document.getElementById('story-video').src = `https://www.youtube.com/embed/${mainVideoId}?autoplay=1`;
+          
+          // Related videos
+          const relatedGrid = document.getElementById('related-grid');
+          relatedGrid.innerHTML = ''; // Clear previous
+          
+          if (data.items.length > 1) {
+            document.getElementById('related-stories').classList.remove('hidden');
+            for (let i = 1; i < data.items.length; i++) {
+              const item = data.items[i];
+              const videoId = item.id.videoId;
+              const title = item.snippet.title;
+              
+              const card = document.createElement('div');
+              card.className = 'video-card';
+              card.style = "cursor: pointer; background: var(--bg-color); padding: 0.8rem; border-radius: var(--radius-lg); border: 1px solid var(--primary-light); transition: transform 0.3s ease;";
+              card.onclick = () => openVideo(videoId, title);
+              card.innerHTML = `
+                <div style="aspect-ratio: 16/9; border-radius: 8px; overflow: hidden; margin-bottom: 0.8rem; position: relative;">
+                  <img src="https://img.youtube.com/vi/${videoId}/mqdefault.jpg" style="width: 100%; height: 100%; object-fit: cover;">
+                  <div style="position: absolute; inset: 0; background: rgba(0,0,0,0.1); display: flex; align-items: center; justify-content: center;">
+                    <div style="width: 32px; height: 32px; border-radius: 50%; background: white; color: var(--primary); display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(0,0,0,0.2);">
+                      <i class="ph-fill ph-play" style="font-size: 0.8rem; margin-left: 2px;"></i>
+                    </div>
+                  </div>
+                </div>
+                <h4 style="font-size: 0.85rem; margin-bottom: 0.3rem; color: var(--text-primary); line-clamp: 2; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical;">${escapeHtml(title)}</h4>
+              `;
+              relatedGrid.appendChild(card);
+            }
+          }
+          
+          videoWrapper.classList.add('active');
+          videoWrapper.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } else {
+          throw new Error("Could not find any videos for this topic.");
+        }
+      } catch (err) {
+        console.error(err);
+        loadingEl.innerHTML = `<span style="color: #ef4444;">Joony says: ${err.message}</span>`;
+      } finally {
+        generateBtn.disabled = false;
+        generateBtn.innerText = 'Generate Visual Story';
+      }
+    }
+
+    generateBtn.addEventListener('click', generateVisualStory);
+
+    // Modal Logic
+    window.openVideo = function(id, title) {
+      document.getElementById('modal-title').innerText = title;
+      document.getElementById('modal-iframe').src = `https://www.youtube.com/embed/${id}?autoplay=1`;
+      document.getElementById('video-modal').style.display = 'flex';
+      document.body.style.overflow = 'hidden';
+    }
+
+    window.closeVideo = function() {
+      document.getElementById('video-modal').style.display = 'none';
+      document.getElementById('modal-iframe').src = '';
+      document.body.style.overflow = '';
+    }
+  </script>
+  <script src="../../../script.js"></script>
+</body>
+</html>

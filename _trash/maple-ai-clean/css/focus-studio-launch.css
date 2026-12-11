@@ -1,0 +1,146 @@
+.focus-studio-launch {
+  min-height: 112px;
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem;
+  margin: 1.2rem 0;
+  padding: 1rem 1.2rem;
+  border: 1px solid rgba(110, 156, 110, 0.23);
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse at 95% 8%, rgba(255, 215, 106, 0.28), transparent 36%),
+    linear-gradient(115deg, #f1f9ed, #fffdf8 57%, #edf8ff);
+  box-shadow:
+    0 12px 25px rgba(37, 50, 74, 0.08),
+    inset 0 3px 3px rgba(255, 255, 255, 0.94);
+  color: #25324a;
+  text-decoration: none;
+  transition: transform 170ms ease, box-shadow 170ms ease;
+}
+
+.focus-studio-launch:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 16px 30px rgba(37, 50, 74, 0.12),
+    inset 0 3px 3px rgba(255, 255, 255, 0.94);
+}
+
+.focus-studio-launch:focus-visible {
+  outline: 3px solid #25324a;
+  outline-offset: 4px;
+  box-shadow: 0 0 0 7px #75c8f7;
+}
+
+.focus-studio-launch__icon {
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  border-radius: 19px;
+  background: linear-gradient(140deg, #a4e2ae, #58cc76);
+  box-shadow:
+    0 8px 16px rgba(53, 128, 70, 0.18),
+    inset 0 3px 3px rgba(255, 255, 255, 0.72);
+  color: #173b23;
+  font-size: 1.55rem;
+}
+
+.focus-studio-launch__copy {
+  min-width: 0;
+}
+
+.focus-studio-launch__eyebrow {
+  display: block;
+  margin-bottom: 0.2rem;
+  color: #355e3e;
+  font-size: 0.67rem;
+  font-weight: 850;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.focus-studio-launch__copy strong {
+  display: block;
+  color: #25324a;
+  font-size: 1rem;
+  font-weight: 850;
+}
+
+.focus-studio-launch__copy p {
+  margin: 0.25rem 0 0;
+  color: #4f5d70;
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+
+.focus-studio-launch__action {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.8rem;
+  border: 1px solid rgba(37, 50, 74, 0.16);
+  border-radius: 14px;
+  background: #fff;
+  color: #25324a;
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+[data-theme="dark"] .focus-studio-launch,
+.dark-mode .focus-studio-launch {
+  border-color: rgba(172, 220, 173, 0.35);
+  background:
+    radial-gradient(ellipse at 95% 8%, rgba(159, 123, 53, 0.22), transparent 36%),
+    linear-gradient(115deg, #202d25, #1d2430 57%, #1d2a34);
+  color: #f3f5fa;
+}
+
+[data-theme="dark"] .focus-studio-launch__copy strong,
+[data-theme="dark"] .focus-studio-launch__action,
+.dark-mode .focus-studio-launch__copy strong,
+.dark-mode .focus-studio-launch__action {
+  color: #f3f5fa;
+}
+
+[data-theme="dark"] .focus-studio-launch__copy p,
+.dark-mode .focus-studio-launch__copy p {
+  color: #d0d8e4;
+}
+
+[data-theme="dark"] .focus-studio-launch__eyebrow,
+.dark-mode .focus-studio-launch__eyebrow {
+  color: #aee4b5;
+}
+
+[data-theme="dark"] .focus-studio-launch__action,
+.dark-mode .focus-studio-launch__action {
+  border-color: rgba(220, 230, 240, 0.18);
+  background: #293244;
+}
+
+@media (max-width: 620px) {
+  .focus-studio-launch {
+    grid-template-columns: 45px minmax(0, 1fr);
+    gap: 0.7rem;
+    padding: 0.85rem;
+  }
+  .focus-studio-launch__icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 15px;
+    font-size: 1.25rem;
+  }
+  .focus-studio-launch__action {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .focus-studio-launch {
+    transition: none;
+  }
+}

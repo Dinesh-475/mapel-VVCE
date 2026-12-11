@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maple AI - AI Focus Camera</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: #f8fafc;
+            color: #0f172a;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Sidebar styles */
+        .sidebar {
+            width: 260px;
+            background: #ffffff;
+            border-right: 1px solid #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            padding: 24px;
+            z-index: 10;
+        }
+
+        .sidebar-header {
+            font-size: 20px;
+            font-weight: 800;
+            margin-bottom: 40px;
+            color: #0f172a;
+        }
+
+        .nav-section {
+            font-size: 11px;
+            font-weight: 600;
+            color: #64748b;
+            margin: 20px 0 8px 14px;
+            text-transform: uppercase;
+            letter-spacing: .5px;
+        }
+
+        .sidebar-nav {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .sidebar-nav::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .sidebar-nav::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 14px;
+            color: #64748b;
+            text-decoration: none;
+            border-radius: 10px;
+            font-size: 13.5px;
+            font-weight: 500;
+            transition: .2s;
+        }
+
+        .nav-item:hover {
+            background: #f1f5f9;
+            color: #0f172a;
+        }
+
+        /* Main layout */
+        .main {
+            flex: 1;
+            overflow-y: auto;
+            position: relative;
+            scroll-behavior: smooth;
+        }
+
+        .main::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .main::-webkit-scrollbar-thumb {
+            background: rgba(126, 65, 250, 0.3);
+            border-radius: 6px;
+        }
+
+        .stars-bg {
+            position: fixed;
+            top: 0;
+            left: 260px;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(ellipse at 30% 20%, rgba(126, 65, 250, 0.05) 0%, transparent 60%), radial-gradient(ellipse at 70% 80%, rgba(14, 165, 233, 0.04) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .content {
+            position: relative;
+            z-index: 1;
+            padding: 40px 50px 80px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-bottom: 30px;
+        }
+
+        .page-title {
+            font-size: 36px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #7e41fa, #3b82f6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+        }
+
+        .page-sub {
+            color: #64748b;
+            font-size: 15px;
+        }
+
+        .system-toggle {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            padding: 10px 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
+        }
+
+        .pulse-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #ef4444;
+            box-shadow: 0 0 10px rgba(239, 68, 68, 0.5);
+        }
+
+        .pulse-dot.active {
+            background: #10b981;
+            box-shadow: 0 0 10px #10b981;
+            animation: pulseGlow 2s infinite;
+        }
+
+        @keyframes pulseGlow {
+            0% {
+                box-shadow: 0 0 5px #10b981;
+            }
+
+            50% {
+                box-shadow: 0 0 15px #10b981, 0 0 20px rgba(16, 185, 129, 0.4);
+            }
+
+            100% {
+                box-shadow: 0 0 5px #10b981;
+            }
+        }
+
+        .toggle-btn {
+            background: #7e41fa;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-family: inherit;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .toggle-btn:hover {
+            background: #6d28d9;
+            transform: translateY(-1px);
+        }
+
+        .toggle-btn.stop {
+            background: #ef4444;
+        }
+
+        .toggle-btn.stop:hover {
+            background: #dc2626;
+        }
+
+        /* Grid Layout */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr;
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        /* Camera Section */
+        .camera-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 20px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 4px 15px -3px rgba(0, 0, 0, 0.05);
+        }
+
+        .camera-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .camera-title {
+            font-size: 18px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #0f172a;
+        }
+
+        .integrity-mode {
+            font-size: 12px;
+            font-weight: 600;
+            background: rgba(245, 158, 11, 0.1);
+            color: #d97706;
+            padding: 4px 12px;
+            border-radius: 20px;
+            border: 1px solid rgba(245, 158, 11, 0.2);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .integrity-mode:hover {
+            background: rgba(245, 158, 11, 0.2);
+        }
+
+        .camera-container {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16/9;
+            background: #000;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid #e2e8f0;
+        }
+
+        #videoElement {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: grayscale(10%) contrast(110%);
+        }
+
+        .camera-overlay {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            display: none;
+        }
+
+        .camera-container.active .camera-overlay {
+            display: block;
+        }
+
+        /* AI Scanning Effects */
+        .scan-line {
+            position: absolute;
+            width: 100%;
+            height: 2px;
+            background: rgba(16, 185, 129, 0.8);
+            box-shadow: 0 0 15px #10b981;
+            top: 0;
+            animation: scan 3s linear infinite;
+        }
+
+        @keyframes scan {
+            0% {
+                top: 0;
+                opacity: 0;
+            }
+
+            10% {
+                opacity: 1;
+            }
+
+            90% {
+                opacity: 1;
+            }
+
+            100% {
+                top: 100%;
+                opacity: 0;
+            }
+        }
+
+        .face-box {
+            position: absolute;
+            width: 40%;
+            height: 60%;
+            top: 20%;
+            left: 30%;
+            border: 2px dashed rgba(16, 185, 129, 0.8);
+            border-radius: 20px;
+            transition: all 0.3s;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            padding-bottom: 10px;
+        }
+
+        .face-box.distracted {
+            border-color: rgba(239, 68, 68, 0.9);
+        }
+
+        .face-box.distracted .status-badge {
+            background: rgba(239, 68, 68, 1);
+            color: white;
+        }
+
+        .face-box.warning {
+            border-color: rgba(245, 158, 11, 0.9);
+        }
+
+        .status-badge {
+            background: rgba(16, 185, 129, 1);
+            color: #fff;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 12px;
+            transition: 0.3s;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .hud-corners::before,
+        .hud-corners::after,
+        .hud-corners .bottom::before,
+        .hud-corners .bottom::after {
+            content: '';
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(126, 65, 250, 0.8);
+        }
+
+        .hud-corners::before {
+            top: 15px;
+            left: 15px;
+            border-right: none;
+            border-bottom: none;
+        }
+
+        .hud-corners::after {
+            top: 15px;
+            right: 15px;
+            border-left: none;
+            border-bottom: none;
+        }
+
+        .hud-corners .bottom::before {
+            bottom: 15px;
+            left: 15px;
+            border-right: none;
+            border-top: none;
+        }
+
+        .hud-corners .bottom::after {
+            bottom: 15px;
+            right: 15px;
+            border-left: none;
+            border-top: none;
+        }
+
+        .cam-status-text {
+            position: absolute;
+            top: 15px;
+            left: 25px;
+            font-family: monospace;
+            font-size: 12px;
+            color: #10b981;
+            font-weight: bold;
+            text-shadow: 0 0 5px #000;
+        }
+
+        /* Metrics Section */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .metric-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
+        }
+
+        .metric-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: var(--mc, #7e41fa);
+        }
+
+        .m-title {
+            font-size: 13px;
+            color: #64748b;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 8px;
+        }
+
+        .m-value {
+            font-size: 32px;
+            font-weight: 800;
+            color: #0f172a;
+            margin-bottom: 4px;
+        }
+
+        .m-sub {
+            font-size: 12px;
+            color: var(--mc, #10b981);
+            font-weight: 600;
+        }
+
+        /* Focus Ring */
+        .focus-ring-container {
+            grid-column: span 2;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(126, 65, 250, 0.03);
+            border: 1px solid rgba(126, 65, 250, 0.1);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
+        }
+
+        .ring-wrapper {
+            position: relative;
+            width: 120px;
+            height: 120px;
+        }
+
+        .ring-svg {
+            transform: rotate(-90deg);
+            width: 100%;
+            height: 100%;
+        }
+
+        .ring-bg {
+            fill: none;
+            stroke: #f1f5f9;
+            stroke-width: 8;
+        }
+
+        .ring-fill {
+            fill: none;
+            stroke: #a78bfa;
+            stroke-width: 8;
+            stroke-linecap: round;
+            stroke-dasharray: 314;
+            stroke-dashoffset: 31.4;
+            transition: stroke-dashoffset 1s ease;
+        }
+
+        .ring-text {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .ring-pct {
+            font-size: 28px;
+            font-weight: 800;
+            color: #0f172a;
+            line-height: 1;
+        }
+
+        .ring-lbl {
+            font-size: 11px;
+            color: #64748b;
+            font-weight: 600;
+            margin-top: 4px;
+        }
+
+        .focus-stats {
+            flex: 1;
+            margin-left: 32px;
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            border-bottom: 1px dashed #e2e8f0;
+            padding-bottom: 6px;
+        }
+
+        .stat-row:last-child {
+            border: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        .stat-lbl {
+            font-size: 13px;
+            color: #64748b;
+        }
+
+        .stat-val {
+            font-size: 14px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        /* Alerts & Insights Grid */
+        .bottom-grid {
+            display: grid;
+            grid-template-columns: 1fr 1.5fr;
+            gap: 24px;
+        }
+
+        /* Alerts Feed */
+        .alerts-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 20px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            max-height: 400px;
+            box-shadow: 0 4px 15px -3px rgba(0, 0, 0, 0.05);
+        }
+
+        .card-title {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #0f172a;
+        }
+
+        .alerts-list {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            padding-right: 8px;
+        }
+
+        .alerts-list::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .alerts-list::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+
+        .alert-item {
+            background: #f8fafc;
+            border-radius: 12px;
+            padding: 12px 16px;
+            border-left: 3px solid;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .alert-item.info {
+            border-color: #3b82f6;
+        }
+
+        .alert-item.warning {
+            border-color: #f59e0b;
+            background: rgba(245, 158, 11, 0.05);
+        }
+
+        .alert-item.danger {
+            border-color: #ef4444;
+            background: rgba(239, 68, 68, 0.05);
+        }
+
+        .alert-time {
+            font-size: 11px;
+            color: #64748b;
+            margin-bottom: 4px;
+        }
+
+        .alert-text {
+            font-size: 13px;
+            color: #334155;
+            line-height: 1.4;
+            font-weight: 500;
+        }
+
+        /* Analytics Card */
+        .analytics-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 20px;
+            padding: 24px;
+            box-shadow: 0 4px 15px -3px rgba(0, 0, 0, 0.05);
+        }
+
+        .chart-container {
+            height: 260px;
+            width: 100%;
+            position: relative;
+            margin-top: 16px;
+        }
+
+        /* Adaptive Action */
+        .adaptive-banner {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(14, 165, 233, 0.1));
+            border: 1px solid rgba(16, 185, 129, 0.2);
+            border-radius: 16px;
+            padding: 20px;
+            margin-top: 24px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            transition: 0.3s;
+        }
+
+        .adaptive-banner.low-focus {
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.1), rgba(239, 68, 68, 0.1));
+            border-color: rgba(245, 158, 11, 0.2);
+        }
+
+        .ab-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            background: rgba(16, 185, 129, 0.15);
+            color: #059669;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            flex-shrink: 0;
+        }
+
+        .adaptive-banner.low-focus .ab-icon {
+            background: rgba(245, 158, 11, 0.15);
+            color: #d97706;
+        }
+
+        .ab-content {
+            flex: 1;
+        }
+
+        .ab-title {
+            font-size: 15px;
+            font-weight: 700;
+            margin-bottom: 4px;
+            color: #0f172a;
+        }
+
+        .ab-desc {
+            font-size: 13px;
+            color: #475569;
+            line-height: 1.5;
+        }
+
+        .ab-btn {
+            padding: 8px 16px;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            color: #0f172a;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            white-space: nowrap;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+        }
+
+        .ab-btn:hover {
+            background: #f8fafc;
+            border-color: #94a3b8;
+        }
+
+        /* Modal for warnings */
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(5px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: 0.3s;
+        }
+
+        .overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .warning-modal {
+            background: #ffffff;
+            border: 1px solid #ef4444;
+            border-radius: 20px;
+            padding: 32px;
+            max-width: 400px;
+            text-align: center;
+            transform: scale(0.9);
+            transition: 0.3s;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
+        }
+
+        .overlay.active .warning-modal {
+            transform: scale(1);
+        }
+
+        .wm-icon {
+            font-size: 48px;
+            color: #ef4444;
+            margin-bottom: 16px;
+        }
+
+        .wm-title {
+            font-size: 20px;
+            font-weight: 800;
+            color: #0f172a;
+            margin-bottom: 12px;
+        }
+
+        .wm-desc {
+            font-size: 14px;
+            color: #475569;
+            margin-bottom: 24px;
+            line-height: 1.5;
+        }
+
+        .wm-btn {
+            background: #ef4444;
+            color: #fff;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: 0.2s;
+        }
+
+        .wm-btn:hover {
+            background: #dc2626;
+        }
+    </style>
+    <script src="global-profile.js"></script>
+    <script src="maple-global-ui.js"></script>
+</head>
+
+<body>
+    <div class="sidebar">
+        <div class="sidebar-header">Maple AI</div>
+        <div class="sidebar-nav">
+            <a href="index.html" class="nav-item"><i class="ph ph-squares-four"></i> Dashboard</a>
+            <a href="adaptive-assessment.html" class="nav-item"><i class="ph ph-clipboard-text"></i> Test</a>
+            <a href="mistakes.html" class="nav-item"><i class="ph ph-warning-circle"></i> Mistakes</a>
+
+            <div class="nav-section">Behavioral AI</div>
+            <a href="speed.html" class="nav-item"><i class="ph ph-lightning"></i> Speed</a>
+            <a href="frequent-visits.html" class="nav-item"><i class="ph ph-chart-line-up"></i> Frequent Visits</a>
+            <a href="focus.html" class="nav-item"><i class="ph ph-target"></i> Focus</a>
+            <a href="performance.html" class="nav-item"><i class="ph ph-trend-up"></i> Performance DNA</a>
+            <a href="ai-focus-camera.html" class="nav-item active"><i class="ph ph-webcam"></i> AI Focus Camera</a>
+
+            <div class="nav-section">Career AI</div>
+            <a href="career-galaxy.html" class="nav-item"><i class="ph ph-planet"></i> Career Galaxy</a>
+
+            <div class="signin-card" id="sidebarSigninCard" style="margin-top:20px;"></div>
+        </div>
+    </div>
+
+    <div class="main">
+        <div class="stars-bg"></div>
+        <div class="content">
+            <div class="header-row">
+                <div>
+                    <h1 class="page-title">AI Focus Camera</h1>
+                    <p class="page-sub">Real-time webcam intelligence for discipline and deep work tracking.</p>
+                </div>
+                <div class="system-toggle">
+                    <div class="pulse-dot" id="systemIndicator"></div>
+                    <div>
+                        <div style="font-size:12px; color:#94a3b8; font-weight:600;">SYSTEM STATUS</div>
+                        <div style="font-size:14px; font-weight:700; color:#fff;" id="systemStatusText">Inactive</div>
+                    </div>
+                    <button class="toggle-btn" id="camToggleBtn" style="margin-left:16px;">
+                        <i class="ph-bold ph-power"></i> Start Session
+                    </button>
+                </div>
+            </div>
+
+            <div class="dashboard-grid">
+                <!-- Camera View -->
+                <div class="camera-card">
+                    <div class="camera-header">
+                        <div class="camera-title"><i class="ph-fill ph-webcam" style="color:#a78bfa;"></i> Live AI
+                            Vision</div>
+                        <button class="integrity-mode" id="integrityToggle">
+                            <i class="ph-bold ph-shield-check"></i> Exam Integrity: OFF
+                        </button>
+                    </div>
+                    <div class="camera-container" id="cameraContainer">
+                        <video id="videoElement" autoplay playsinline muted></video>
+                        <div class="camera-overlay">
+                            <div class="scan-line"></div>
+                            <div class="hud-corners">
+                                <div class="bottom"></div>
+                            </div>
+                            <div class="cam-status-text">REC // AI_ACTIVE</div>
+                            <div class="face-box" id="faceBox">
+                                <div class="status-badge" id="faceStatusBadge">Tracking</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Metrics -->
+                <div class="metrics-grid">
+                    <div class="focus-ring-container">
+                        <div class="ring-wrapper">
+                            <svg class="ring-svg" viewBox="0 0 100 100">
+                                <circle class="ring-bg" cx="50" cy="50" r="46"></circle>
+                                <circle class="ring-fill" id="focusRing" cx="50" cy="50" r="46" stroke-dasharray="289"
+                                    stroke-dashoffset="28.9"></circle>
+                            </svg>
+                            <div class="ring-text">
+                                <span class="ring-pct" id="focusPctText">90%</span>
+                                <span class="ring-lbl">FOCUS</span>
+                            </div>
+                        </div>
+                        <div class="focus-stats">
+                            <div class="stat-row">
+                                <span class="stat-lbl">Session Time</span>
+                                <span class="stat-val" id="sessionTimeText">00:00</span>
+                            </div>
+                            <div class="stat-row">
+                                <span class="stat-lbl">Current Streak</span>
+                                <span class="stat-val" id="streakText" style="color:#10b981;">0 mins</span>
+                            </div>
+                            <div class="stat-row">
+                                <span class="stat-lbl">Eye Contact</span>
+                                <span class="stat-val" id="eyeContactText">High</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="metric-card" style="--mc: #ef4444;">
+                        <div class="m-title"><i class="ph-fill ph-warning-circle" style="color:#ef4444;"></i>
+                            Distractions</div>
+                        <div class="m-value" id="distractionCountText">0</div>
+                        <div class="m-sub" id="distractionTrendText">Optimal state</div>
+                    </div>
+
+                    <div class="metric-card" style="--mc: #0ea5e9;">
+                        <div class="m-title"><i class="ph-fill ph-lightning" style="color:#0ea5e9;"></i> Productivity
+                            Level</div>
+                        <div class="m-value" id="prodLevelText">High</div>
+                        <div class="m-sub">Based on sustained focus</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bottom-grid">
+                <!-- Smart Alerts -->
+                <div class="alerts-card">
+                    <div class="card-title"><i class="ph-fill ph-bell-ringing" style="color:#f59e0b;"></i> Smart AI
+                        Alerts</div>
+                    <div class="alerts-list" id="alertsList">
+                        <div class="alert-item info">
+                            <div class="alert-time">System</div>
+                            <div class="alert-text">Ready to start focus session. Camera access required.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Analytics -->
+                <div class="analytics-card">
+                    <div class="card-title"><i class="ph-fill ph-chart-bar" style="color:#10b981;"></i> Session
+                        Analytics</div>
+                    <div class="chart-container">
+                        <canvas id="focusChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Adaptive Banner -->
+            <div class="adaptive-banner" id="adaptiveBanner">
+                <div class="ab-icon"><i class="ph-bold ph-brain"></i></div>
+                <div class="ab-content">
+                    <div class="ab-title" id="abTitle">Optimal Learning State</div>
+                    <div class="ab-desc" id="abDesc">Your focus is high. This is the perfect time to tackle complex new
+                        topics or take mock exams.</div>
+                </div>
+                <button class="ab-btn" id="abActionBtn">Start Mock Test</button>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Away Warning Modal -->
+    <div class="overlay" id="awayModal">
+        <div class="warning-modal">
+            <i class="ph-fill ph-user-minus wm-icon"></i>
+            <div class="wm-title">Absence Detected</div>
+            <div class="wm-desc">You've looked away from the screen for too long. Your study session is paused.</div>
+            <button class="wm-btn" id="resumeBtn">I'm Back - Resume Session</button>
+        </div>
+    </div>
+
+    <script>
+        // System State
+        let isRunning = false;
+        let stream = null;
+        let sessionTimer = null;
+        let secondsElapsed = 0;
+        let focusScore = 100;
+        let distractions = 0;
+        let streakMins = 0;
+        let isIntegrityMode = false;
+
+        // DOM Elements
+        const video = document.getElementById('videoElement');
+        const camContainer = document.getElementById('cameraContainer');
+        const toggleBtn = document.getElementById('camToggleBtn');
+        const sysIndicator = document.getElementById('systemIndicator');
+        const sysText = document.getElementById('systemStatusText');
+        const faceBox = document.getElementById('faceBox');
+        const faceStatus = document.getElementById('faceStatusBadge');
+
+        // Metrics Elements
+        const focusRing = document.getElementById('focusRing');
+        const focusPctText = document.getElementById('focusPctText');
+        const timeText = document.getElementById('sessionTimeText');
+        const streakText = document.getElementById('streakText');
+        const distText = document.getElementById('distractionCountText');
+        const prodText = document.getElementById('prodLevelText');
+        const alertsList = document.getElementById('alertsList');
+        const adaptiveBanner = document.getElementById('adaptiveBanner');
+
+        // Toggle System
+        toggleBtn.addEventListener('click', async () => {
+            if (isRunning) {
+                stopSystem();
+            } else {
+                await startSystem();
+            }
+        });
+
+        // Integrity Mode
+        const integrityToggle = document.getElementById('integrityToggle');
+        integrityToggle.addEventListener('click', () => {
+            isIntegrityMode = !isIntegrityMode;
+            if (isIntegrityMode) {
+                integrityToggle.innerHTML = '<i class="ph-bold ph-shield-check"></i> Exam Integrity: ON';
+                integrityToggle.style.background = 'rgba(239, 68, 68, 0.15)';
+                integrityToggle.style.color = '#ef4444';
+                integrityToggle.style.borderColor = 'rgba(239, 68, 68, 0.3)';
+                addAlert('warning', 'Exam Integrity Mode activated. Strict monitoring enabled.');
+            } else {
+                integrityToggle.innerHTML = '<i class="ph-bold ph-shield-check"></i> Exam Integrity: OFF';
+                integrityToggle.style.background = 'rgba(245, 158, 11, 0.15)';
+                integrityToggle.style.color = '#f59e0b';
+                integrityToggle.style.borderColor = 'rgba(245, 158, 11, 0.3)';
+                addAlert('info', 'Exam Integrity Mode deactivated.');
+            }
+        });
+
+        async function startSystem() {
+            try {
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    throw new Error("Webcam access not supported in this environment.");
+                }
+                stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                video.srcObject = stream;
+                activateSystemUI(false);
+            } catch (err) {
+                console.warn('Camera access denied or unavailable. Starting Mock UI mode.', err);
+                // Fallback: Start Mock Mode
+                video.style.display = 'none';
+                const mockBg = document.createElement('div');
+                mockBg.id = 'mockVideoBg';
+                mockBg.style.cssText = 'width: 100%; height: 100%; background: #1e293b; display: flex; align-items: center; justify-content: center; color: #94a3b8; font-weight: 600; font-size: 14px; text-align: center; padding: 20px;';
+                mockBg.innerHTML = '<div><i class="ph-fill ph-video-camera-slash" style="font-size: 32px; display: block; margin-bottom: 8px;"></i> Mock Camera Active<br><span style="font-size: 11px; font-weight: 400; opacity: 0.7;">(Hardware Access Denied)</span></div>';
+                camContainer.insertBefore(mockBg, camContainer.firstChild);
+
+                activateSystemUI(true);
+            }
+        }
+
+        function activateSystemUI(isMock) {
+            isRunning = true;
+            camContainer.classList.add('active');
+            toggleBtn.innerHTML = '<i class="ph-bold ph-stop"></i> Stop Session';
+            toggleBtn.classList.add('stop');
+            sysIndicator.classList.add('active');
+            sysText.textContent = 'Monitoring Active';
+            sysText.style.color = '#10b981';
+
+            if (isMock) {
+                addAlert('warning', 'Physical camera unavailable. Running AI simulation in Mock Mode.');
+            } else {
+                addAlert('info', 'Webcam connected. AI Focus monitoring started.');
+            }
+
+            // Reset stats
+            secondsElapsed = 0;
+            focusScore = 100;
+            distractions = 0;
+            streakMins = 0;
+            updateMetricsUI();
+
+            // Start simulation loops
+            sessionTimer = setInterval(tickSession, 1000);
+            initChart();
+            simulateAI();
+        }
+
+        function stopSystem() {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                video.srcObject = null;
+            }
+            video.style.display = 'block';
+            const mockBg = document.getElementById('mockVideoBg');
+            if (mockBg) mockBg.remove();
+
+            isRunning = false;
+            camContainer.classList.remove('active');
+            toggleBtn.innerHTML = '<i class="ph-bold ph-power"></i> Start Session';
+            toggleBtn.classList.remove('stop');
+            sysIndicator.classList.remove('active');
+            sysText.textContent = 'Inactive';
+            sysText.style.color = '#fff';
+
+            clearInterval(sessionTimer);
+            addAlert('info', 'Session ended. Data saved to analytics.');
+        }
+
+        function tickSession() {
+            secondsElapsed++;
+
+            // Format time
+            const m = Math.floor(secondsElapsed / 60).toString().padStart(2, '0');
+            const s = (secondsElapsed % 60).toString().padStart(2, '0');
+            timeText.textContent = `${m}:${s}`;
+
+            // Update streak
+            if (focusScore > 80 && secondsElapsed % 60 === 0) {
+                streakMins++;
+                streakText.textContent = `${streakMins} mins`;
+            } else if (focusScore < 50) {
+                streakMins = 0;
+                streakText.textContent = `0 mins`;
+            }
+
+            // Push data to chart every 5 seconds
+            if (secondsElapsed % 5 === 0 && chart) {
+                updateChart(focusScore);
+            }
+        }
+
+        // AI Simulation Logic (simulating eye tracking/head pose)
+        function simulateAI() {
+            if (!isRunning) return;
+
+            // Randomly simulate focus drops
+            const rand = Math.random();
+
+            if (rand > 0.95 && secondsElapsed > 10) {
+                // Major distraction (e.g. looking at phone)
+                triggerDistraction("Mobile phone detected in view.");
+            } else if (rand > 0.88 && secondsElapsed > 5) {
+                // Minor distraction (looking away)
+                triggerDistraction("Looking away from screen.");
+            } else if (rand > 0.98) {
+                // Absence
+                triggerAbsence();
+            } else {
+                // Recovering focus
+                if (focusScore < 100) focusScore += 2;
+                if (focusScore > 100) focusScore = 100;
+                setFaceStatus('normal');
+            }
+
+            updateMetricsUI();
+
+            // Run again
+            setTimeout(simulateAI, 2000);
+        }
+
+        function triggerDistraction(reason) {
+            distractions++;
+            focusScore -= Math.floor(Math.random() * 15 + 5);
+            if (focusScore < 0) focusScore = 0;
+
+            setFaceStatus(isIntegrityMode ? 'danger' : 'warning');
+
+            if (isIntegrityMode) {
+                addAlert('danger', `Integrity Flag: ${reason}`);
+            } else {
+                addAlert('warning', `Focus drop: ${reason}`);
+            }
+
+            // Jiggle the face box to simulate tracking movement
+            faceBox.style.transform = `translate(${Math.random() * 20 - 10}px, ${Math.random() * 20 - 10}px)`;
+            setTimeout(() => faceBox.style.transform = 'translate(0,0)', 500);
+        }
+
+        function triggerAbsence() {
+            focusScore -= 30;
+            if (focusScore < 0) focusScore = 0;
+            addAlert('danger', 'Absence detected. Pausing session.');
+            document.getElementById('awayModal').classList.add('active');
+            faceBox.style.display = 'none'; // hide box
+        }
+
+        document.getElementById('resumeBtn').addEventListener('click', () => {
+            document.getElementById('awayModal').classList.remove('active');
+            addAlert('info', 'Session resumed.');
+            faceBox.style.display = 'flex';
+            focusScore = 80;
+            updateMetricsUI();
+        });
+
+        function setFaceStatus(state) {
+            faceBox.className = 'face-box';
+            if (state === 'normal') {
+                faceStatus.textContent = 'Tracking';
+                faceStatus.style.background = 'rgba(16, 185, 129, 0.9)';
+                document.getElementById('eyeContactText').textContent = 'High';
+                document.getElementById('eyeContactText').style.color = '#10b981';
+            } else if (state === 'warning') {
+                faceBox.classList.add('warning');
+                faceStatus.textContent = 'Distracted';
+                faceStatus.style.background = 'rgba(245, 158, 11, 0.9)';
+                document.getElementById('eyeContactText').textContent = 'Low';
+                document.getElementById('eyeContactText').style.color = '#f59e0b';
+            } else if (state === 'danger') {
+                faceBox.classList.add('distracted');
+                faceStatus.textContent = 'Flagged';
+                faceStatus.style.background = 'rgba(239, 68, 68, 0.9)';
+                document.getElementById('eyeContactText').textContent = 'None';
+                document.getElementById('eyeContactText').style.color = '#ef4444';
+            }
+        }
+
+        function updateMetricsUI() {
+            // Ring
+            focusPctText.textContent = `${focusScore}%`;
+            const offset = 289 - (289 * focusScore / 100);
+            focusRing.style.strokeDashoffset = offset;
+
+            // Colors based on score
+            if (focusScore >= 80) {
+                focusRing.style.stroke = '#10b981';
+                focusPctText.style.color = '#fff';
+                prodText.textContent = 'High';
+                prodText.style.color = '#10b981';
+
+                // Adaptive Banner - High Focus
+                adaptiveBanner.className = 'adaptive-banner';
+                document.getElementById('abTitle').textContent = 'Optimal Learning State';
+                document.getElementById('abDesc').textContent = 'Your focus is high. This is the perfect time to tackle complex new topics or take mock exams.';
+                document.getElementById('abActionBtn').textContent = 'Start Mock Test';
+                document.querySelector('.ab-icon').innerHTML = '<i class="ph-bold ph-brain"></i>';
+
+            } else if (focusScore >= 50) {
+                focusRing.style.stroke = '#f59e0b';
+                focusPctText.style.color = '#f59e0b';
+                prodText.textContent = 'Medium';
+                prodText.style.color = '#f59e0b';
+            } else {
+                focusRing.style.stroke = '#ef4444';
+                focusPctText.style.color = '#ef4444';
+                prodText.textContent = 'Low';
+                prodText.style.color = '#ef4444';
+
+                // Adaptive Banner - Low Focus
+                adaptiveBanner.className = 'adaptive-banner low-focus';
+                document.getElementById('abTitle').textContent = 'Cognitive Fatigue Detected';
+                document.getElementById('abDesc').textContent = 'Focus is dropping rapidly. AI suggests switching to light revision or taking a 5-minute break.';
+                document.getElementById('abActionBtn').textContent = 'Switch to Revision';
+                document.querySelector('.ab-icon').innerHTML = '<i class="ph-bold ph-coffee"></i>';
+            }
+
+            // Distractions
+            distText.textContent = distractions;
+            if (distractions > 5) {
+                document.getElementById('distractionTrendText').textContent = 'Requires attention';
+                document.getElementById('distractionTrendText').style.color = '#f59e0b';
+            }
+        }
+
+        function addAlert(type, text) {
+            const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            const item = document.createElement('div');
+            item.className = `alert-item ${type}`;
+            item.innerHTML = `
+            <div class="alert-time">${time}</div>
+            <div class="alert-text">${text}</div>
+        `;
+            alertsList.prepend(item);
+
+            // keep max 10
+            if (alertsList.children.length > 10) {
+                alertsList.removeChild(alertsList.lastChild);
+            }
+        }
+
+        // Chart.js Setup
+        let chart;
+        const ctx = document.getElementById('focusChart').getContext('2d');
+
+        function initChart() {
+            if (chart) chart.destroy();
+
+            Chart.defaults.color = '#94a3b8';
+            Chart.defaults.font.family = 'Outfit';
+
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['0s'],
+                    datasets: [{
+                        label: 'Focus Level %',
+                        data: [100],
+                        borderColor: '#a78bfa',
+                        backgroundColor: 'rgba(167, 139, 250, 0.1)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, max: 100, grid: { color: 'rgba(255,255,255,0.05)' } },
+                        x: { grid: { display: false } }
+                    },
+                    plugins: { legend: { display: false } },
+                    animation: { duration: 0 }
+                }
+            });
+        }
+
+        function updateChart(val) {
+            const timeStr = `${Math.floor(secondsElapsed / 60)}:${(secondsElapsed % 60).toString().padStart(2, '0')}`;
+            chart.data.labels.push(timeStr);
+            chart.data.datasets[0].data.push(val);
+
+            if (chart.data.labels.length > 20) {
+                chart.data.labels.shift();
+                chart.data.datasets[0].data.shift();
+            }
+
+            chart.update();
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en" data-planet="novaquest">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Planet NovaQuest — Mission Path Adventure</title>
+    <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700;800&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link rel="stylesheet" href="games.css">
+    <style>
+        body { --p-color: #60A5FA; --p-glow: rgba(96,165,250,0.4); }
+
+        .novaquest-container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+            gap: 32px;
+        }
+
+        .mission-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .mission-badge {
+            font-family: var(--font-game);
+            font-size: 13px;
+            color: #93C5FD;
+            background: rgba(96,165,250,0.1);
+            border: 1px solid rgba(96,165,250,0.3);
+            padding: 8px 20px;
+            border-radius: 20px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .mission-area {
+            background: rgba(10, 18, 45, 0.8);
+            border: 1px solid rgba(96,165,250,0.2);
+            border-radius: var(--radius-xl);
+            padding: 48px;
+            text-align: center;
+            position: relative;
+            box-shadow: 0 0 60px rgba(96,165,250,0.05);
+            min-height: 400px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .mission-instruction {
+            font-size: 24px;
+            color: var(--text-primary);
+            line-height: 1.5;
+            margin-bottom: 32px;
+            display: none;
+        }
+
+        .audio-wave {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+            height: 40px;
+            margin-bottom: 32px;
+        }
+        .audio-bar {
+            width: 6px;
+            background: #60A5FA;
+            border-radius: 3px;
+            animation: sound-wave 1s ease-in-out infinite;
+        }
+        @keyframes sound-wave {
+            0%, 100% { height: 10px; opacity: 0.5; }
+            50% { height: 30px; opacity: 1; }
+        }
+
+        /* Mission 1: Delivery / 3: Direction / 5: Sequence */
+        .interactive-grid {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .item-card {
+            background: rgba(255,255,255,0.05);
+            border: 2px solid rgba(96,165,250,0.3);
+            border-radius: var(--radius-lg);
+            padding: 24px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            min-width: 120px;
+        }
+
+        .item-card:hover {
+            border-color: #60A5FA;
+            background: rgba(96,165,250,0.1);
+            transform: translateY(-4px);
+            box-shadow: 0 8px 24px rgba(96,165,250,0.2);
+        }
+
+        .item-icon {
+            font-size: 48px;
+        }
+
+        .item-label {
+            font-family: var(--font-game);
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .seq-btn {
+            width: 80px; height: 80px;
+            border-radius: 50%;
+            border: 4px solid transparent;
+            cursor: pointer;
+            transition: transform 0.1s, box-shadow 0.2s;
+        }
+        .seq-btn:active { transform: scale(0.9); }
+        .seq-btn.color-red { background: #EF4444; box-shadow: 0 0 20px rgba(239,68,68,0.5); }
+        .seq-btn.color-blue { background: #3B82F6; box-shadow: 0 0 20px rgba(59,130,246,0.5); }
+        .seq-btn.color-green { background: #10B981; box-shadow: 0 0 20px rgba(16,185,129,0.5); }
+        .seq-btn.color-yellow { background: #F59E0B; box-shadow: 0 0 20px rgba(245,158,11,0.5); }
+
+        .mission-feedback {
+            font-family: var(--font-game);
+            font-size: 20px;
+            font-weight: 700;
+            padding: 16px;
+            border-radius: var(--radius-md);
+            opacity: 0;
+            transition: opacity 0.3s;
+            margin-top: 24px;
+        }
+        .mission-feedback.show { opacity: 1; }
+        .mission-feedback.correct { color: #34D399; background: rgba(52,211,153,0.1); border: 1px solid rgba(52,211,153,0.3); }
+        .mission-feedback.wrong { color: #F87171; background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); }
+
+        .play-audio-btn {
+            background: rgba(96,165,250,0.1);
+            border: 1px solid rgba(96,165,250,0.4);
+            color: #93C5FD;
+            padding: 12px 24px;
+            border-radius: 30px;
+            font-family: var(--font-game);
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s;
+            margin-bottom: 24px;
+        }
+        .play-audio-btn:hover {
+            background: rgba(96,165,250,0.2);
+            box-shadow: 0 0 16px rgba(96,165,250,0.3);
+        }
+
+        .show-text-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            text-decoration: underline;
+            cursor: pointer;
+            font-size: 12px;
+            margin-top: 16px;
+        }
+    </style>
+</head>
+<body data-planet="novaquest">
+    <canvas id="star-canvas"></canvas>
+    <div class="nebula-bg" style="background:radial-gradient(ellipse 80% 60% at 25% 25%, rgba(29,78,216,0.2) 0%, transparent 60%), radial-gradient(ellipse 50% 70% at 75% 75%, rgba(96,165,250,0.1) 0%, transparent 60%), #03050F;"></div>
+
+    <header class="game-header">
+        <a href="../games.html" class="back-btn"><i class="ph ph-arrow-left"></i> Galaxy Hub</a>
+        <div style="font-family:var(--font-game);font-size:14px;letter-spacing:2px;color:#93C5FD;text-transform:uppercase;">Planet NovaQuest</div>
+        <div class="header-stats">
+            <div class="xp-bar-wrap">
+                <span class="xp-label" id="xp-label">0 XP</span>
+                <div class="xp-bar"><div class="xp-bar-fill" id="xp-bar-fill" style="width:0%"></div></div>
+            </div>
+            <div class="streak-badge"><span class="streak-flame">🔥</span><span id="streak-count">0</span></div>
+        </div>
+    </header>
+
+    <main class="game-wrapper">
+        <div class="novaquest-container">
+            <div class="mission-header">
+                <div class="mission-badge" id="mission-badge">Mission 1</div>
+                <div class="stat-chip">
+                    <div><div class="stat-label">Score</div><div class="stat-value" id="score-val">0</div></div>
+                </div>
+            </div>
+
+            <div class="mission-area">
+                <button class="play-audio-btn" id="play-audio-btn" onclick="playInstruction()"><i class="ph ph-speaker-high"></i> Listen to Mission</button>
+                
+                <div class="audio-wave" id="audio-wave" style="display:none;">
+                    <div class="audio-bar" style="animation-delay: 0.1s"></div>
+                    <div class="audio-bar" style="animation-delay: 0.2s"></div>
+                    <div class="audio-bar" style="animation-delay: 0.3s"></div>
+                    <div class="audio-bar" style="animation-delay: 0.1s"></div>
+                    <div class="audio-bar" style="animation-delay: 0.4s"></div>
+                </div>
+
+                <div class="mission-instruction" id="mission-instruction"></div>
+
+                <div class="interactive-grid" id="interactive-area"></div>
+
+                <div class="mission-feedback" id="mission-feedback"></div>
+
+                <button class="show-text-btn" onclick="document.getElementById('mission-instruction').style.display='block'">Show text instructions</button>
+            </div>
+        </div>
+    </main>
+
+    <div id="joony-container"></div>
+
+    <script src="xp-system.js"></script>
+    <script src="joony.js"></script>
+    <script>
+    const MISSIONS = [
+        {
+            type: 'delivery',
+            title: 'Space Delivery',
+            audio: 'Pick the blue energy crystal and deliver it to Station 3.',
+            items: [
+                { id: 'red', icon: '🔴', label: 'Red Core' },
+                { id: 'blue', icon: '🔷', label: 'Blue Crystal' },
+                { id: 'green', icon: '🟢', label: 'Green Orb' },
+                { id: 'station1', icon: '🛰️', label: 'Station 1' },
+                { id: 'station2', icon: '🛸', label: 'Station 2' },
+                { id: 'station3', icon: '🚀', label: 'Station 3' }
+            ],
+            sequence: ['blue', 'station3']
+        },
+        {
+            type: 'alien',
+            title: 'Alien Communication',
+            audio: 'The alien says "Gloop". Gloop means "Hello". Which symbol means Gloop?',
+            items: [
+                { id: 'hello', icon: '👋', label: 'Hello' },
+                { id: 'goodbye', icon: '🏃', label: 'Goodbye' },
+                { id: 'eat', icon: '🍔', label: 'Eat' }
+            ],
+            sequence: ['hello']
+        },
+        {
+            type: 'direction',
+            title: 'Navigation',
+            audio: 'Navigate the ship. First go left, then go right.',
+            items: [
+                { id: 'up', icon: '⬆️', label: 'Up' },
+                { id: 'down', icon: '⬇️', label: 'Down' },
+                { id: 'left', icon: '⬅️', label: 'Left' },
+                { id: 'right', icon: '➡️', label: 'Right' }
+            ],
+            sequence: ['left', 'right']
+        },
+        {
+            type: 'memory',
+            title: 'Memory Portal',
+            audio: 'To open the portal, press the shapes in this order: Star, Moon, Star.',
+            items: [
+                { id: 'star', icon: '⭐', label: 'Star' },
+                { id: 'moon', icon: '🌙', label: 'Moon' },
+                { id: 'sun', icon: '☀️', label: 'Sun' }
+            ],
+            sequence: ['star', 'moon', 'star']
+        },
+        {
+            type: 'reactor',
+            title: 'Emergency Reactor',
+            audio: 'Emergency! Press the colors in order: Red, Blue, Green.',
+            items: [
+                { id: 'red', color: 'red', isColorBtn: true },
+                { id: 'blue', color: 'blue', isColorBtn: true },
+                { id: 'green', color: 'green', isColorBtn: true },
+                { id: 'yellow', color: 'yellow', isColorBtn: true }
+            ],
+            sequence: ['red', 'blue', 'green']
+        }
+    ];
+
+    let state = {
+        missionIndex: 0,
+        score: 0,
+        playerSequence: [],
+        currentMission: null
+    };
+
+    function loadMission() {
+        state.currentMission = MISSIONS[state.missionIndex];
+        state.playerSequence = [];
+        
+        document.getElementById('mission-badge').textContent = `Mission ${state.missionIndex + 1} - ${state.currentMission.title}`;
+        document.getElementById('mission-instruction').textContent = state.currentMission.audio;
+        document.getElementById('mission-instruction').style.display = 'none';
+        
+        const area = document.getElementById('interactive-area');
+        area.innerHTML = '';
+        
+        state.currentMission.items.forEach(item => {
+            if (item.isColorBtn) {
+                const btn = document.createElement('div');
+                btn.className = `seq-btn color-${item.color}`;
+                btn.onclick = () => handleItemClick(item.id, btn);
+                area.appendChild(btn);
+            } else {
+                const card = document.createElement('div');
+                card.className = 'item-card';
+                card.innerHTML = `<div class="item-icon">${item.icon}</div><div class="item-label">${item.label}</div>`;
+                card.onclick = () => handleItemClick(item.id, card);
+                area.appendChild(card);
+            }
+        });
+
+        hideFeedback();
+        setTimeout(playInstruction, 500);
+    }
+
+    function playInstruction() {
+        if (!state.currentMission) return;
+        const u = new SpeechSynthesisUtterance(state.currentMission.audio);
+        u.rate = 0.85; u.pitch = 1.0;
+        
+        document.getElementById('play-audio-btn').style.display = 'none';
+        document.getElementById('audio-wave').style.display = 'flex';
+        
+        u.onend = () => {
+            document.getElementById('play-audio-btn').style.display = 'flex';
+            document.getElementById('audio-wave').style.display = 'none';
+        };
+        
+        window.speechSynthesis.speak(u);
+    }
+
+    function handleItemClick(id, el) {
+        state.playerSequence.push(id);
+        
+        // Visual feedback
+        el.style.transform = 'scale(0.9)';
+        setTimeout(() => el.style.transform = '', 150);
+        
+        const expectedId = state.currentMission.sequence[state.playerSequence.length - 1];
+        
+        if (id !== expectedId) {
+            // Wrong
+            showFeedback(false);
+            XP_SYSTEM.checkStreak();
+            JOONY.react('wrong');
+            state.playerSequence = []; // Reset
+            return;
+        }
+
+        if (state.playerSequence.length === state.currentMission.sequence.length) {
+            // Success
+            state.score += 50;
+            XP_SYSTEM.addXP(25);
+            document.getElementById('score-val').textContent = state.score;
+            showFeedback(true);
+            JOONY.celebrate();
+            
+            setTimeout(() => {
+                state.missionIndex++;
+                if (state.missionIndex >= MISSIONS.length) {
+                    XP_SYSTEM.saveHighScore('novaquest', state.score);
+                    JOONY.say('All missions complete! You are a true Space Explorer!', 5000);
+                    state.missionIndex = 0; // Loop or end
+                }
+                loadMission();
+            }, 2000);
+        }
+    }
+
+    function showFeedback(isCorrect) {
+        const fb = document.getElementById('mission-feedback');
+        fb.className = 'mission-feedback show ' + (isCorrect ? 'correct' : 'wrong');
+        fb.textContent = isCorrect ? 'Mission Accomplished!' : 'Oops! Listen carefully and try again.';
+        if(isCorrect) screenFlash('correct'); else screenFlash('wrong');
+    }
+
+    function hideFeedback() {
+        document.getElementById('mission-feedback').className = 'mission-feedback';
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        loadMission();
+    });
+    </script>
+</body>
+</html>

@@ -1,0 +1,1889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NeuroLens AI - DyslexiAide</title>
+    <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&family=Open+Dyslexic&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <!-- MediaPipe Face Mesh for Holographic Neon HUD Face Tracking -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js" crossorigin="anonymous"></script>
+    <!-- TensorFlow.js & COCO-SSD for Smartphone Distraction Detection -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.10.0/dist/tf.min.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3" crossorigin="anonymous"></script>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body { background-color: var(--bg-color); color: var(--text-primary); flex-direction: column; padding: 20px; }
+        .header-section { display: flex; align-items: center; justify-content: space-between; margin-bottom: 30px; padding-bottom: 20px; border-bottom: 1px solid rgba(0,0,0,0.05); }
+        .back-btn { display: flex; align-items: center; gap: 8px; color: var(--text-secondary); font-weight: 500; padding: 8px 16px; border-radius: var(--radius-sm); background: #FFF; box-shadow: 0 2px 4px rgba(0,0,0,0.05); text-decoration: none; }
+        .back-btn:hover { background: #F8F9FB; }
+        .neurolens-wrapper { max-width: 1200px; margin: 0 auto; width: 100%; }
+        .tabs { display: flex; gap: 16px; justify-content: center; margin-bottom: 30px; }
+        .tab-btn { background: #FFF; border: 1px solid rgba(0,0,0,0.05); color: var(--text-secondary); padding: 14px 32px; border-radius: var(--radius-lg); font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.3s; display: flex; align-items: center; gap: 10px; box-shadow: var(--card-shadow); }
+        .tab-btn:hover { transform: translateY(-2px); }
+        .tab-btn.active { background: var(--primary-light); border-color: var(--primary); color: var(--primary); }
+        .panel { display: none; animation: fadeIn 0.4s ease-out; }
+        .panel.active { display: block; }
+        .reading-container { display: grid; grid-template-columns: 1fr 350px; gap: 24px; }
+        .card { background: #FFF; border-radius: var(--radius-lg); padding: 30px; box-shadow: var(--card-shadow); }
+        .reading-box { font-size: 22px; line-height: 2.2; color: var(--text-primary); }
+        .reading-line { display: block; margin-bottom: 12px; padding: 8px 16px; border-radius: 12px; transition: all 0.3s; color: var(--text-secondary); }
+        .reading-line.focused { background: var(--card-blue-bg); color: var(--text-primary); transform: scale(1.02) translateX(10px); border-left: 4px solid var(--card-blue-icon); }
+        .stat-item { margin-bottom: 20px; }
+        .stat-label { font-size: 12px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; font-weight: 600; }
+        .stat-bar { height: 10px; background: rgba(0,0,0,0.05); border-radius: 5px; overflow: hidden; }
+        .stat-fill { height: 100%; border-radius: 5px; transition: width 0.5s ease; }
+        .joony-box { display: flex; align-items: flex-start; gap: 16px; background: var(--card-purple-bg); padding: 16px; border-radius: 16px; margin-top: 20px; }
+        .cam-box { width: 100%; aspect-ratio: 4/3; background: #1E293B; border-radius: 12px; overflow: hidden; position: relative; border: 3px solid var(--card-blue-icon); }
+        .cam-box video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+        .cam-label { position: absolute; top: 8px; left: 8px; background: rgba(0,0,0,0.6); color: #FFF; font-size: 10px; padding: 3px 8px; border-radius: 6px; z-index: 2; font-weight: 600; }
+        .cam-status { position: absolute; top: 8px; right: 8px; width: 12px; height: 12px; border-radius: 50%; z-index: 2; }
+        .cam-status.on { background: #10B981; box-shadow: 0 0 8px #10B981; }
+        .cam-status.off { background: #EF4444; box-shadow: 0 0 8px #EF4444; }
+        .primary-btn { background: var(--primary); color: white; padding: 10px 20px; border-radius: var(--radius-sm); font-weight: 600; cursor: pointer; border: none; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; }
+        .primary-btn:hover { opacity: 0.9; }
+        .cam-target-box {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 140px;
+            height: 140px;
+            border: 2px dashed rgba(16, 185, 129, 0.6);
+            border-radius: 20px;
+            z-index: 5;
+            display: none;
+        }
+        .cam-target-box.active { display: block; }
+        .cam-target-box.warning { border-color: #EF4444; border-style: solid; animation: pulse 1s infinite; }
+        @keyframes pulse { 0% { transform: translate(-50%, -50%) scale(1); } 50% { transform: translate(-50%, -50%) scale(1.05); } 100% { transform: translate(-50%, -50%) scale(1); } }
+        
+        /* Calibration UI */
+        #calibration-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.9);
+            z-index: 100000;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #FFF;
+        }
+        .calib-dot {
+            position: absolute;
+            width: 26px;
+            height: 26px;
+            background: #EF4444;
+            border: 4px solid #FFF;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            box-shadow: 0 0 16px rgba(239, 68, 68, 0.7);
+            z-index: 100002;
+        }
+        .calib-dot:hover { transform: scale(1.2); }
+        .calib-dot.dot-green {
+            background: #10B981 !important;
+            border-color: #A7F3D0 !important;
+            box-shadow: 0 0 22px #10B981 !important;
+        }
+
+        .hw-container { display: grid; grid-template-columns: 1fr 380px; gap: 24px; }
+        .canvas-wrap { background: #FFF; border: 2px dashed var(--card-green-icon); border-radius: var(--radius-lg); height: 500px; position: relative; cursor: crosshair; overflow: hidden; box-shadow: var(--card-shadow); }
+        .canvas-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; touch-action: none; background: transparent; }
+        .trace-letter { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 350px; color: rgba(0,0,0,0.18); font-weight: 700; z-index: 1; user-select: none; pointer-events: none; white-space: nowrap; }
+        .canvas-bar { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); background: #FFF; padding: 10px 20px; border-radius: 30px; display: flex; gap: 10px; z-index: 3; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .tool-btn { background: var(--bg-color); border: none; color: var(--text-primary); padding: 8px 16px; border-radius: 20px; cursor: pointer; font-weight: 500; display: flex; align-items: center; gap: 6px; }
+        .tool-btn:hover { background: #E2E8F0; }
+        .snap-box { background: var(--card-yellow-bg); border-radius: var(--radius-md); padding: 15px; margin-top: 15px; text-align: center; display: none; }
+        .snap-box.show { display: block; }
+        #snap-canvas { max-width: 120px; max-height: 120px; border: 2px solid var(--card-yellow-icon); border-radius: 8px; margin: 10px auto; background: #FFF; display: block; }
+        .big-num { font-size: 32px; font-weight: 800; color: var(--text-primary); }
+        
+        /* Focus Warning Overlay */
+        #focus-warning {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(239, 68, 68, 0.95);
+            color: white;
+            padding: 15px 40px;
+            border-radius: 50px;
+            font-weight: 700;
+            font-size: 24px;
+            z-index: 999999;
+            display: none;
+            align-items: center;
+            gap: 15px;
+            box-shadow: 0 10px 30px rgba(239, 68, 68, 0.4);
+            animation: slideDown 0.3s ease-out;
+            pointer-events: none;
+        }
+        @keyframes slideDown { from { transform: translate(-50%, -100%); } to { transform: translate(-50%, 0); } }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* WebGazer Overrides - Hide default UI */
+        #webgazerVideoFeed, #webgazerVideoCanvas, #webgazerFaceOverlay, #webgazerFaceFeedbackBox {
+            display: none !important;
+        }
+        .focus-box-overlay {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            width: 180px;
+            height: 135px;
+            border: 2px dashed rgba(255,255,255,0.5);
+            border-radius: 12px;
+            pointer-events: none;
+            z-index: 10001;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+        .focus-box-overlay.active { display: flex; }
+        .focus-box-overlay::after {
+            content: 'STAY INSIDE';
+            font-size: 10px;
+            color: #FFF;
+            background: rgba(0,0,0,0.5);
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        /* ==========================================================================
+           Holographic Neon HUD & Distraction Monitor Styles
+           ========================================================================== */
+        .neuro-hud-canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 4;
+            pointer-events: none;
+            display: none;
+        }
+        .neuro-hud-canvas.active {
+            display: block;
+        }
+        .hud-scanline {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to bottom, rgba(0, 243, 255, 0), rgba(0, 243, 255, 0.08) 50%, rgba(0, 243, 255, 0));
+            background-size: 100% 6px;
+            z-index: 5;
+            pointer-events: none;
+            opacity: 0.7;
+            display: none;
+        }
+        .hud-scanline.active {
+            display: block;
+            animation: scanlineSweep 4s linear infinite;
+        }
+        @keyframes scanlineSweep {
+            0% { background-position: 0 0; }
+            100% { background-position: 0 100%; }
+        }
+        .hud-distraction-banner {
+            position: absolute;
+            top: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(239, 68, 68, 0.95);
+            color: #FFF;
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            z-index: 10;
+            display: none;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 0 0 18px rgba(239, 68, 68, 0.85);
+            animation: hudAlertPulse 0.7s infinite alternate;
+            white-space: nowrap;
+        }
+        @keyframes hudAlertPulse {
+            from { transform: translateX(-50%) scale(0.96); opacity: 0.88; }
+            to { transform: translateX(-50%) scale(1.03); opacity: 1; }
+        }
+        .hud-status-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            background: #ECFDF5;
+            color: #059669;
+            border: 1px solid #A7F3D0;
+            transition: all 0.3s ease;
+        }
+        .hud-status-chip.warning {
+            background: #FEF2F2;
+            color: #DC2626;
+            border-color: #FECACA;
+        }
+        .hud-status-chip.tilt {
+            background: #FFFBEB;
+            color: #D97706;
+            border-color: #FDE68A;
+        }
+        .hud-status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: currentColor;
+            box-shadow: 0 0 6px currentColor;
+        }
+        .distraction-section-title {
+            font-size: 11px;
+            color: var(--text-secondary);
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin: 18px 0 10px 0;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .distraction-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        .distraction-card {
+            background: rgba(241, 245, 249, 0.8);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+            border-radius: 12px;
+            padding: 10px 12px;
+            position: relative;
+            transition: all 0.25s ease;
+        }
+        .distraction-card.total {
+            grid-column: span 2;
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.08), rgba(16, 185, 129, 0.08));
+            border-color: rgba(99, 102, 241, 0.25);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .distraction-card .distraction-num {
+            font-size: 20px;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+        .distraction-card.total .distraction-num {
+            font-size: 24px;
+            color: var(--primary);
+        }
+        .distraction-card .distraction-title {
+            font-size: 11px;
+            color: var(--text-secondary);
+            font-weight: 600;
+            margin-top: 2px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .distraction-card.mobile { border-left: 3px solid #EF4444; }
+        .distraction-card.mobile .distraction-num { color: #EF4444; }
+        .distraction-card.tilt { border-left: 3px solid #F59E0B; }
+        .distraction-card.tilt .distraction-num { color: #D97706; }
+        .distraction-card.away { border-left: 3px solid #64748B; }
+        .distraction-card.away .distraction-num { color: #475569; }
+    </style>
+</head>
+<body>
+<div class="neurolens-wrapper">
+    <div class="header-section">
+        <div>
+            <h1 style="font-size:28px; display:flex; align-items:center; gap:10px;"><i class="ph-fill ph-eye" style="color:var(--primary)"></i> NeuroLens AI</h1>
+            <p style="color:var(--text-secondary); margin-top:5px;">Smart reading assistant with live eye tracking & AI handwriting trainer.</p>
+        </div>
+        <a href="dyslexia-dashboard.html" class="back-btn"><i class="ph ph-house"></i> Home</a>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" id="tabBtn1" onclick="switchTab('reading')"><i class="ph-fill ph-scan"></i> Eye Tracking Reader</button>
+        <button class="tab-btn" id="tabBtn2" onclick="switchTab('handwriting')"><i class="ph-fill ph-pencil-simple"></i> Handwriting Trainer</button>
+    </div>
+
+    <!-- ======= EYE TRACKING TAB ======= -->
+    <div id="tab-reading" class="panel active">
+        <div class="reading-container">
+            <div class="card reading-box" id="reading-content">
+                <div style="margin-bottom:20px; display:flex; justify-content:space-between; align-items:center;">
+                    <span style="font-size:14px; color:var(--card-blue-icon); font-weight:700; text-transform:uppercase; letter-spacing:2px;">Chapter 1: The Discovery</span>
+                    <button class="primary-btn" id="startBtn" onclick="startTracking()"><i class="ph-fill ph-webcam"></i> Start Eye Tracker</button>
+                </div>
+                <span class="reading-line" data-line="0">The young astronaut adjusted her spacesuit as the shuttle approached the unknown planet.</span>
+                <span class="reading-line" data-line="1">Its surface glowed with an eerie blue light, unlike anything seen in the solar system.</span>
+                <span class="reading-line" data-line="2">She checked the navigation panel. The coordinates matched the ancient map perfectly.</span>
+                <span class="reading-line" data-line="3">Suddenly, the radar beeped. A massive structure was emerging from the cosmic dust.</span>
+                <span class="reading-line" data-line="4">"Houston, you're going to want to see this," she whispered into her communicator.</span>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:20px;">
+                <!-- Camera Feed with Holographic Neon HUD -->
+                <div class="card" style="padding:15px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                        <span class="stat-label" style="margin:0;"><i class="ph-fill ph-webcam"></i> NeuroLens Vision</span>
+                        <span id="hudStateBadge" style="font-size:10px; font-weight:700; color:#00F3FF; background:rgba(0,243,255,0.1); border:1px solid rgba(0,243,255,0.3); padding:2px 8px; border-radius:10px;">HOLOGRAPHIC NEON HUD</span>
+                    </div>
+                    <div class="cam-box" id="camBox">
+                        <span class="cam-label" id="camBadge"><i class="ph-bold ph-shield-check"></i> HUD LOCKED</span>
+                        <div class="cam-status off" id="camDot"></div>
+                        <canvas id="neuroHudCanvas" class="neuro-hud-canvas"></canvas>
+                        <div class="hud-scanline" id="hudScanline"></div>
+                        <div class="hud-distraction-banner" id="hudDistractionBanner">
+                            <i class="ph-bold ph-warning"></i> <span id="distractionBannerText">SMARTPHONE IN VIEW</span>
+                        </div>
+                        <div class="cam-target-box" id="targetBox" style="display:none;"></div>
+                        <video id="camVideo" autoplay playsinline muted></video>
+                    </div>
+                </div>
+
+                <!-- Analytics & Distraction Monitor -->
+                <div class="card">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                        <h3 style="margin:0; font-size:15px; display:flex; align-items:center; gap:8px;">
+                            <i class="ph-fill ph-chart-bar" style="color:var(--primary)"></i> Live Analytics
+                        </h3>
+                        <span class="hud-status-chip" id="hudStatusChip">
+                            <span class="hud-status-dot"></span> Focused
+                        </span>
+                    </div>
+
+                    <div class="stat-item" style="margin-bottom:14px;">
+                        <div style="display:flex; justify-content:space-between; margin-bottom:5px;">
+                            <span class="stat-label" style="margin:0;">Attention Index</span>
+                            <span style="font-size:12px; font-weight:700; color:var(--card-green-icon);" id="attLabel">Waiting...</span>
+                        </div>
+                        <div class="stat-bar"><div class="stat-fill" id="attBar" style="width:0%; background:var(--card-green-icon);"></div></div>
+                    </div>
+
+                    <!-- Distraction Counter Grid -->
+                    <div class="distraction-section-title">
+                        <i class="ph-bold ph-shield-warning"></i> Distraction Monitor
+                    </div>
+                    <div class="distraction-grid">
+                        <div class="distraction-card total">
+                            <div>
+                                <div class="distraction-num" id="totalDistractionsVal">0</div>
+                                <div class="distraction-title">Total Distractions</div>
+                            </div>
+                            <div style="font-size:24px; opacity:0.8;">🎯</div>
+                        </div>
+                        <div class="distraction-card mobile">
+                            <div class="distraction-num" id="mobileDistractionsVal">0</div>
+                            <div class="distraction-title"><i class="ph-bold ph-device-mobile"></i> Phone Sighted</div>
+                        </div>
+                        <div class="distraction-card tilt">
+                            <div class="distraction-num" id="tiltDistractionsVal">0</div>
+                            <div class="distraction-title"><i class="ph-bold ph-arrows-clockwise"></i> Head Tilt / Turn</div>
+                        </div>
+                        <div class="distraction-card away">
+                            <div class="distraction-num" id="awayDistractionsVal">0</div>
+                            <div class="distraction-title"><i class="ph-bold ph-user-minus"></i> Left Camera</div>
+                        </div>
+                    </div>
+
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; padding-top:10px; border-top:1px solid rgba(0,0,0,0.06);">
+                        <span class="stat-label" style="margin:0; color:#EF4444;"><i class="ph-fill ph-clock"></i> Time Looked Away</span>
+                        <div class="big-num" id="awayTime" style="font-size:20px; color:#EF4444;">0s</div>
+                    </div>
+                </div>
+
+                <!-- Joony -->
+                <div class="joony-box">
+                    <div style="font-size:32px;">🤖</div>
+                    <div>
+                        <div style="font-size:12px; color:var(--card-purple-icon); font-weight:700; text-transform:uppercase; letter-spacing:1px; margin-bottom:4px;">Joony AI</div>
+                        <div id="joonyMsg" style="font-size:14px; line-height:1.5;">"Click 'Start Eye Tracker' to begin! I'll watch your focus in real time."</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="focus-box-overlay" id="focusOverlay"></div>
+
+    <div id="calibration-overlay">
+        <h2 style="font-size:24px; font-weight:700; margin-bottom:8px;">NeuroLens Biometric Calibration</h2>
+        <p style="font-size:14px; opacity:0.85; max-width:480px; text-align:center; margin-bottom:24px;">
+            Follow the dots with your eyes and click each of the 5 dots to turn them green. Once all 5 are green, your Holographic Neon HUD will lock onto your face.
+        </p>
+        <div class="calib-dot" id="dot1" style="top:12%; left:12%;" onclick="calibClick(this)"></div>
+        <div class="calib-dot" id="dot2" style="top:12%; right:12%;" onclick="calibClick(this)"></div>
+        <div class="calib-dot" id="dot3" style="top:50%; left:50%; transform:translate(-50%, -50%);" onclick="calibClick(this)"></div>
+        <div class="calib-dot" id="dot4" style="bottom:14%; left:12%;" onclick="calibClick(this)"></div>
+        <div class="calib-dot" id="dot5" style="bottom:14%; right:12%;" onclick="calibClick(this)"></div>
+        <button id="finishCalib" class="primary-btn" style="display:none; position:absolute; bottom:12%; font-size:15px; padding:12px 28px; box-shadow:0 0 20px #10B981;" onclick="finishCalibration()">
+            <i class="ph-bold ph-sparkle"></i> All Green! Engage Holographic Neon HUD
+        </button>
+        <button id="quickCalibBtn" type="button" style="position:absolute; bottom:4%; background:rgba(255,255,255,0.12); color:#fff; border:1px solid rgba(255,255,255,0.25); border-radius:20px; font-size:12px; padding:7px 18px; cursor:pointer;" onclick="quickCompleteCalibration()">
+            <i class="ph-bold ph-lightning"></i> Quick Calibrate & Engage HUD
+        </button>
+    </div>
+
+    <div id="focus-warning">
+        <i class="ph-fill ph-warning-circle"></i> NOT FOCUSED!
+    </div>
+
+    <!-- ======= HANDWRITING TAB ======= -->
+    <div id="tab-handwriting" class="panel">
+        <div class="hw-container">
+            <div class="canvas-wrap" id="canvasWrap">
+                <div class="trace-letter" id="traceLetter">b</div>
+                <canvas id="hwCanvas"></canvas>
+                <div class="canvas-bar">
+                    <button class="tool-btn" onclick="toggleMode()"><i class="ph ph-shuffle"></i> <span id="modeLabel">Switch to Words</span></button>
+                    <button class="tool-btn" onclick="clearPad()"><i class="ph ph-eraser"></i> Clear</button>
+                    <button class="tool-btn" onclick="nextItem()"><i class="ph ph-arrow-right"></i> Next</button>
+                </div>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:20px;">
+                <div class="card">
+                    <h3 style="margin-bottom:20px; font-size:16px;"><i class="ph-fill ph-magic-wand" style="color:var(--card-green-icon)"></i> Stroke Analysis</h3>
+                    <div class="stat-item">
+                        <div class="stat-label">Formation Neatness</div>
+                        <div class="stat-bar"><div class="stat-fill" id="neatBar" style="width:0%; background:var(--card-green-icon);"></div></div>
+                        <div style="text-align:right; font-size:12px; color:var(--card-green-icon); font-weight:600; margin-top:4px;" id="neatLabel">Draw to analyze</div>
+                    </div>
+                    <div class="snap-box" id="snapBox">
+                        <div style="font-size:11px; color:var(--card-yellow-icon); font-weight:bold; text-transform:uppercase; margin-bottom:4px;">What the AI Sees</div>
+                        <canvas id="snap-canvas"></canvas>
+                    </div>
+                </div>
+                <div class="joony-box" style="background:var(--card-green-bg);">
+                    <div style="font-size:32px;">🤖</div>
+                    <div>
+                        <div style="font-size:12px; color:var(--card-green-icon); font-weight:700; text-transform:uppercase; letter-spacing:1px; margin-bottom:4px;">Joony Trainer</div>
+                        <div id="joonyHW" style="font-size:14px; line-height:1.5;">"Let's practice the letter 'b'. Write inside the box, then click 'AI Analyze'!"</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// ========================
+// TAB SWITCHING
+// ========================
+function switchTab(id) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + id).classList.add('active');
+    if (id === 'reading') document.getElementById('tabBtn1').classList.add('active');
+    else document.getElementById('tabBtn2').classList.add('active');
+    // Re-init canvas when switching to handwriting
+    if (id === 'handwriting') setTimeout(initCanvas, 50);
+}
+
+// ========================
+// FEATURE 1: EYE TRACKING
+// ========================
+let tracking = false;
+let stream = null;
+let awaySeconds = 0;
+let lastGazeTime = Date.now();
+
+// Initialize WebGazer
+async function startTracking() {
+    if (tracking) return;
+    const btn = document.getElementById('startBtn');
+    btn.innerHTML = '<i class="ph ph-spinner ph-spin"></i> Loading AI...';
+    tracking = true;
+
+    // Show calibration overlay and reset dots state
+    calibTotal = 0;
+    document.querySelectorAll('.calib-dot').forEach(d => {
+        d.className = 'calib-dot';
+        d.removeAttribute('data-green');
+        d.style.background = '#EF4444';
+        d.style.borderColor = '#FFF';
+        d.style.boxShadow = '0 0 16px rgba(239, 68, 68, 0.7)';
+        if (d.id === 'dot3') {
+            d.style.transform = 'translate(-50%, -50%) scale(1)';
+        } else {
+            d.style.transform = 'scale(1)';
+        }
+    });
+    const finishBtn = document.getElementById('finishCalib');
+    if (finishBtn) finishBtn.style.display = 'none';
+    document.getElementById('calibration-overlay').style.display = 'flex';
+
+    try {
+        const v = document.getElementById('camVideo');
+        stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        v.srcObject = stream;
+        await v.play();
+        document.getElementById('camDot').className = 'cam-status on';
+
+        // Load WebGazer
+        if (typeof webgazer === 'undefined') {
+            const wg = document.createElement('script');
+            wg.src = 'https://webgazer.cs.brown.edu/webgazer.js';
+            wg.onload = () => {
+                webgazer.setRegression('ridge')
+                    .showPredictionPoints(true)
+                    .setGazeListener((data) => {
+                        if (data) lastGazeTime = Date.now();
+                    })
+                    .begin();
+            };
+            document.head.appendChild(wg);
+        } else {
+            webgazer.setGazeListener((data) => {
+                if (data) lastGazeTime = Date.now();
+            }).begin();
+        }
+
+        startFaceInBoxDetection();
+        loadAIModels(); // Preload AI models immediately so HUD is instant
+
+    } catch (e) {
+        console.error(e);
+        alert("Camera required for tracking.");
+    }
+}
+
+// ==========================================================================
+// HOLOGRAPHIC NEON HUD & DISTRACTION MONITORING ENGINE
+// ==========================================================================
+let calibTotal = 0;
+let hudEngaged = false;
+let hudCanvas = null;
+let hudCtx = null;
+let hudAnimFrame = null;
+let audioCtx = null;
+
+// Distraction Metrics
+const distractionCounts = {
+    mobile: 0,
+    tilt: 0,
+    away: 0,
+    total: 0
+};
+let isPhonePresent = false;
+let isHeadTilted = false;
+let isHeadTurned = false;
+let headOrientation = 'center'; // 'center' | 'left' | 'right' | 'tilt'
+let isUserPresent = true;
+let lastPhoneAlertTime = 0;
+let lastHeadDistractionAlertTime = 0;
+let lastAwayAlertTime = 0;
+let phonePresentStartTime = null;
+let headDistractionStartTime = null;
+let absenceStartTime = null;
+let cocoModel = null;
+let faceMeshModel = null;
+let isModelsLoading = false;
+let isDetectionBusy = false;
+let lastFaceMeshTimestamp = 0;
+let lastFaceBox = null;
+let lastFaceLandmarks = null;
+let rotationAngle = 0;
+let lastPhoneBox = null;
+
+let attentionScore = 100; // Can drop beyond zero into minus/negative red penalty
+let lastMinusBeepTime = 0;
+
+// Audio Synthesizer
+function getAudioContext() {
+    if (!audioCtx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) audioCtx = new AudioCtx();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+    }
+    return audioCtx;
+}
+
+// Double beep for distraction alerts ("beep beep") - 2 distinct beeps
+function playDistractionBeep(isDouble = true) {
+    try {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        
+        // Beep 1
+        const osc1 = ctx.createOscillator();
+        const gain1 = ctx.createGain();
+        osc1.type = 'sine';
+        osc1.frequency.setValueAtTime(820, now);
+        gain1.gain.setValueAtTime(0.001, now);
+        gain1.gain.exponentialRampToValueAtTime(0.3, now + 0.02);
+        gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        osc1.connect(gain1);
+        gain1.connect(ctx.destination);
+        osc1.start(now);
+        osc1.stop(now + 0.13);
+
+        if (isDouble) {
+            // Beep 2 ("beep beep")
+            const t2 = now + 0.16;
+            const osc2 = ctx.createOscillator();
+            const gain2 = ctx.createGain();
+            osc2.type = 'sine';
+            osc2.frequency.setValueAtTime(920, t2);
+            gain2.gain.setValueAtTime(0.001, t2);
+            gain2.gain.exponentialRampToValueAtTime(0.32, t2 + 0.02);
+            gain2.gain.exponentialRampToValueAtTime(0.001, t2 + 0.13);
+            osc2.connect(gain2);
+            gain2.connect(ctx.destination);
+            osc2.start(t2);
+            osc2.stop(t2 + 0.15);
+        }
+    } catch (_) {}
+}
+
+// Sci-fi Futuristic Holographic Lock Chime
+function playHudLockChime() {
+    try {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const freqs = [523.25, 659.25, 1046.5]; // C5, E5, C6
+        freqs.forEach((f, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            const t = now + (i * 0.08);
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(f, t);
+            gain.gain.setValueAtTime(0.001, t);
+            gain.gain.exponentialRampToValueAtTime(0.2, t + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.4);
+        });
+    } catch (_) {}
+}
+
+// Calibration logic: each of the 5 dots turns green when clicked
+function calibClick(el) {
+    if (el.getAttribute('data-green') === 'true') return; // Already clicked & green
+    
+    el.setAttribute('data-green', 'true');
+    el.classList.add('dot-green');
+    el.style.background = '#10B981';
+    el.style.borderColor = '#A7F3D0';
+    el.style.boxShadow = '0 0 24px #10B981';
+    if (el.id === 'dot3') {
+        el.style.transform = 'translate(-50%, -50%) scale(1.25)';
+    } else {
+        el.style.transform = 'scale(1.25)';
+    }
+    
+    calibTotal++;
+
+    // Only show button when ALL 5 dots have been clicked and are green
+    if (calibTotal >= 5) {
+        const finishBtn = document.getElementById('finishCalib');
+        if (finishBtn) {
+            finishBtn.style.display = 'block';
+            finishBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+    }
+}
+
+function quickCompleteCalibration() {
+    document.querySelectorAll('.calib-dot').forEach(d => {
+        d.setAttribute('data-green', 'true');
+        d.classList.add('dot-green');
+        d.style.background = '#10B981';
+        d.style.borderColor = '#A7F3D0';
+        d.style.boxShadow = '0 0 24px #10B981';
+        if (d.id === 'dot3') {
+            d.style.transform = 'translate(-50%, -50%) scale(1.25)';
+        } else {
+            d.style.transform = 'scale(1.25)';
+        }
+    });
+    calibTotal = 5;
+    const finishBtn = document.getElementById('finishCalib');
+    if (finishBtn) {
+        finishBtn.style.display = 'block';
+    }
+    finishCalibration();
+}
+
+// Called after dots are green and user completes calibration
+function finishCalibration() {
+    document.getElementById('calibration-overlay').style.display = 'none';
+    hudEngaged = true;
+
+    // Activate HUD canvas & scanline
+    const canvas = document.getElementById('neuroHudCanvas');
+    const scanline = document.getElementById('hudScanline');
+    const badge = document.getElementById('hudStateBadge');
+    if (canvas) canvas.classList.add('active');
+    if (scanline) scanline.classList.add('active');
+    if (badge) {
+        badge.textContent = 'HOLOGRAPHIC HUD ACTIVE';
+        badge.style.color = '#10B981';
+        badge.style.borderColor = 'rgba(16,185,129,0.5)';
+        badge.style.background = 'rgba(16,185,129,0.15)';
+    }
+
+    const btn = document.getElementById('startBtn');
+    if (btn) {
+        btn.innerHTML = '<i class="ph-fill ph-shield-check"></i> HUD Locked & Tracking';
+        btn.style.background = 'var(--card-green-icon)';
+    }
+
+    // Play lock chime
+    playHudLockChime();
+
+    // Start rendering Holographic HUD and Models
+    initHUDEngine();
+    loadAIModels();
+
+    const joony = document.getElementById('joonyMsg');
+    if (joony) {
+        joony.textContent = '"NeuroLens Holographic HUD Locked! Biometric face tracking active. Keep your eyes on the text and phones away!"';
+    }
+
+    // Begin analytics timer
+    setInterval(updateAnalytics, 1000);
+}
+
+// Load AI models (FaceMesh + COCO-SSD)
+async function loadAIModels() {
+    if (isModelsLoading) return;
+    isModelsLoading = true;
+
+    try {
+        if (typeof cocoSsd !== 'undefined' && !cocoModel) {
+            cocoModel = await cocoSsd.load();
+        }
+    } catch (e) {
+        console.warn('[NeuroLens] COCO-SSD model load fallback active:', e);
+    }
+
+    try {
+        if (typeof FaceMesh !== 'undefined' && !faceMeshModel) {
+            faceMeshModel = new FaceMesh({
+                locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/${file}`
+            });
+            faceMeshModel.setOptions({
+                maxNumFaces: 1,
+                refineLandmarks: true,
+                minDetectionConfidence: 0.5,
+                minTrackingConfidence: 0.5
+            });
+            faceMeshModel.onResults((results) => {
+                if (results.multiFaceLandmarks && results.multiFaceLandmarks.length > 0) {
+                    lastFaceLandmarks = results.multiFaceLandmarks[0];
+                    lastFaceMeshTimestamp = Date.now();
+                } else {
+                    lastFaceLandmarks = null;
+                }
+            });
+        }
+    } catch (e) {
+        console.warn('[NeuroLens] MediaPipe FaceMesh load fallback active:', e);
+    }
+}
+
+function initHUDEngine() {
+    hudCanvas = document.getElementById('neuroHudCanvas');
+    if (!hudCanvas) return;
+    hudCtx = hudCanvas.getContext('2d');
+
+    // Start 60 FPS HUD draw loop
+    if (!hudAnimFrame) {
+        hudAnimFrame = requestAnimationFrame(renderHUDLoop);
+    }
+}
+
+// 60 FPS Holographic Neon HUD Render Loop
+function renderHUDLoop() {
+    const v = document.getElementById('camVideo');
+    if (hudCanvas && hudCtx && v && v.videoWidth) {
+        if (hudCanvas.width !== v.videoWidth || hudCanvas.height !== v.videoHeight) {
+            hudCanvas.width = v.videoWidth;
+            hudCanvas.height = v.videoHeight;
+        }
+
+        hudCtx.clearRect(0, 0, hudCanvas.width, hudCanvas.height);
+
+        if (hudEngaged) {
+            rotationAngle += 0.04;
+            drawHolographicHUD(hudCtx, hudCanvas.width, hudCanvas.height);
+        }
+    }
+
+    hudAnimFrame = requestAnimationFrame(renderHUDLoop);
+}
+
+// Draw the Cyberpunk Holographic Neon HUD Face Mask (Neuro Lens Model)
+function drawHolographicHUD(ctx, width, height) {
+    ctx.save();
+
+    // Default or detected face box coordinates
+    let fx = width * 0.28;
+    let fy = height * 0.22;
+    let fw = width * 0.44;
+    let fh = height * 0.54;
+
+    if (lastFaceBox) {
+        fx = lastFaceBox.x;
+        fy = lastFaceBox.y;
+        fw = lastFaceBox.width;
+        fh = lastFaceBox.height;
+    }
+
+    // Determine state color & telemetry
+    let neonColor = '#00F3FF'; // Neon Cyan (Focused)
+    let statusText = 'BIOMETRIC LOCK // 99.8%';
+
+    if (!isUserPresent) {
+        neonColor = '#EF4444'; // Red for user out of camera
+        statusText = '🔴 USER OUT OF CAMERA VIEW';
+    } else if (isPhonePresent) {
+        neonColor = '#EF4444'; // Red for phone distraction
+        statusText = '⚠️ DISTRACTION: SMARTPHONE IN VIEW';
+    } else if (attentionScore <= 0) {
+        neonColor = '#EF4444'; // Red for negative score penalty
+        statusText = `🔴 CRITICAL ATTENTION DEFICIT [${attentionScore}%]`;
+    } else if (headOrientation === 'right') {
+        neonColor = '#F59E0B'; // Amber for looking right
+        statusText = '⚠️ HEAD TURNED: LOOKING RIGHT [RE-ALIGN]';
+    } else if (headOrientation === 'left') {
+        neonColor = '#F59E0B'; // Amber for looking left
+        statusText = '⚠️ HEAD TURNED: LOOKING LEFT [RE-ALIGN]';
+    } else if (headOrientation === 'tilt') {
+        neonColor = '#F59E0B'; // Amber for head tilt
+        statusText = '⚠️ HEAD TILT DETECTED [RE-ALIGN]';
+    }
+
+    ctx.strokeStyle = neonColor;
+    ctx.fillStyle = neonColor;
+    ctx.shadowColor = neonColor;
+    ctx.shadowBlur = 12;
+
+    if (isUserPresent) {
+        const cx = fx + fw / 2;
+        const cy = fy + fh / 2;
+
+        // 1. Cyberpunk Corner Target Brackets with Sub-Ticks
+        const cornerLen = 24;
+        ctx.lineWidth = 2.5;
+
+        // Top-left
+        ctx.beginPath();
+        ctx.moveTo(fx, fy + cornerLen);
+        ctx.lineTo(fx, fy);
+        ctx.lineTo(fx + cornerLen, fy);
+        ctx.stroke();
+
+        // Top-right
+        ctx.beginPath();
+        ctx.moveTo(fx + fw - cornerLen, fy);
+        ctx.lineTo(fx + fw, fy);
+        ctx.lineTo(fx + fw, fy + cornerLen);
+        ctx.stroke();
+
+        // Bottom-left
+        ctx.beginPath();
+        ctx.moveTo(fx, fy + fh - cornerLen);
+        ctx.lineTo(fx, fy + fh);
+        ctx.lineTo(fx + cornerLen, fy + fh);
+        ctx.stroke();
+
+        // Bottom-right
+        ctx.beginPath();
+        ctx.moveTo(fx + fw - cornerLen, fy + fh);
+        ctx.lineTo(fx + fw, fy + fh);
+        ctx.lineTo(fx + fw, fy + fh - cornerLen);
+        ctx.stroke();
+
+        // Target box center tick marks
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(fx - 6, cy); ctx.lineTo(fx, cy);
+        ctx.moveTo(fx + fw, cy); ctx.lineTo(fx + fw + 6, cy);
+        ctx.moveTo(cx, fy - 6); ctx.lineTo(cx, fy);
+        ctx.moveTo(cx, fy + fh); ctx.lineTo(cx, fy + fh + 6);
+        ctx.stroke();
+
+        // 2. Holographic Neon Neuro Face Mask Wireframe (Neuro-Mesh)
+        if (lastFaceLandmarks && lastFaceLandmarks.length > 30) {
+            // Draw MediaPipe FaceMesh Landmarks when available
+            ctx.lineWidth = 1;
+            ctx.fillStyle = neonColor;
+            
+            // Draw Key Facial Contour Points & Connectors
+            ctx.beginPath();
+            const contourIndices = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109];
+            contourIndices.forEach((idx, i) => {
+                const pt = lastFaceLandmarks[idx];
+                if (pt) {
+                    const px = (1 - pt.x) * width; // Mirrored video coordinate
+                    const py = pt.y * height;
+                    if (i === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                }
+            });
+            ctx.closePath();
+            ctx.stroke();
+
+            // Highlight Landmark Biometric Dots
+            [1, 4, 33, 263, 61, 291, 199, 94].forEach(idx => {
+                const pt = lastFaceLandmarks[idx];
+                if (pt) {
+                    const px = (1 - pt.x) * width;
+                    const py = pt.y * height;
+                    ctx.beginPath();
+                    ctx.arc(px, py, 2.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            });
+
+        } else {
+            // High-Fidelity Holographic Neuro-Geometric Mask (Cyberpunk Wireframe)
+            ctx.lineWidth = 1.3;
+            ctx.setLineDash([4, 3]);
+
+            // Outer Jawline & Chin Contour Arc
+            ctx.beginPath();
+            ctx.moveTo(fx + fw * 0.15, fy + fh * 0.42);
+            ctx.quadraticCurveTo(fx + fw * 0.18, fy + fh * 0.86, cx, fy + fh * 0.96);
+            ctx.quadraticCurveTo(fx + fw * 0.82, fy + fh * 0.86, fx + fw * 0.85, fy + fh * 0.42);
+            ctx.stroke();
+
+            // Forehead Neuro-Arch
+            ctx.beginPath();
+            ctx.moveTo(fx + fw * 0.18, fy + fh * 0.28);
+            ctx.quadraticCurveTo(cx, fy + fh * 0.12, fx + fw * 0.82, fy + fh * 0.28);
+            ctx.stroke();
+
+            // Temporal Bridge Band
+            ctx.beginPath();
+            ctx.moveTo(fx + fw * 0.15, fy + fh * 0.38);
+            ctx.lineTo(fx + fw * 0.85, fy + fh * 0.38);
+            ctx.stroke();
+
+            // Nose Bridge & T-Crosshair
+            ctx.beginPath();
+            ctx.moveTo(cx, fy + fh * 0.22);
+            ctx.lineTo(cx, fy + fh * 0.65);
+            ctx.moveTo(cx - 16, fy + fh * 0.58);
+            ctx.lineTo(cx + 16, fy + fh * 0.58);
+            ctx.stroke();
+
+            // Cheekbone Triangulation Grid (Geometric Facets)
+            ctx.beginPath();
+            ctx.moveTo(fx + fw * 0.2, fy + fh * 0.5);
+            ctx.lineTo(cx, fy + fh * 0.62);
+            ctx.lineTo(fx + fw * 0.8, fy + fh * 0.5);
+            ctx.moveTo(fx + fw * 0.2, fy + fh * 0.5);
+            ctx.lineTo(cx, fy + fh * 0.96);
+            ctx.lineTo(fx + fw * 0.8, fy + fh * 0.5);
+            ctx.stroke();
+
+            // Eyebrow Arcs
+            ctx.beginPath();
+            ctx.moveTo(fx + fw * 0.22, fy + fh * 0.3);
+            ctx.quadraticCurveTo(fx + fw * 0.35, fy + fh * 0.26, cx - 10, fy + fh * 0.32);
+            ctx.moveTo(cx + 10, fy + fh * 0.32);
+            ctx.quadraticCurveTo(fx + fw * 0.65, fy + fh * 0.26, fx + fw * 0.78, fy + fh * 0.3);
+            ctx.stroke();
+
+            ctx.setLineDash([]); // Reset line dash
+        }
+
+        // 3. Biometric Glowing Neural Nodes (Temples, Nose, Chin, Forehead)
+        const nodes = [
+            { x: fx + fw * 0.18, y: fy + fh * 0.28 },
+            { x: fx + fw * 0.82, y: fy + fh * 0.28 },
+            { x: cx, y: fy + fh * 0.14 },
+            { x: cx, y: fy + fh * 0.62 },
+            { x: cx, y: fy + fh * 0.96 },
+            { x: fx + fw * 0.16, y: fy + fh * 0.5 },
+            { x: fx + fw * 0.84, y: fy + fh * 0.5 },
+            { x: cx - 24, y: fy + fh * 0.76 },
+            { x: cx + 24, y: fy + fh * 0.76 }
+        ];
+        nodes.forEach((n, i) => {
+            ctx.beginPath();
+            ctx.arc(n.x, n.y, (i % 2 === 0 ? 2.8 : 2), 0, Math.PI * 2);
+            ctx.fill();
+        });
+
+        // 4. Dual Eye Holographic Iris Targeting Reticles
+        const eyeLX = fx + fw * 0.34;
+        const eyeRX = fx + fw * 0.66;
+        const eyeY = fy + fh * 0.38;
+
+        [eyeLX, eyeRX].forEach((ex, idx) => {
+            const rot = idx === 0 ? rotationAngle : -rotationAngle;
+            // Outer dashed rotating ring
+            ctx.lineWidth = 1.4;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.arc(ex, eyeY, 16, rot, rot + Math.PI * 1.6);
+            ctx.stroke();
+
+            // Inner counter-rotating ring
+            ctx.setLineDash([2, 4]);
+            ctx.beginPath();
+            ctx.arc(ex, eyeY, 10, -rot * 1.5, -rot * 1.5 + Math.PI * 1.4);
+            ctx.stroke();
+
+            // Center focus dot
+            ctx.setLineDash([]);
+            ctx.beginPath();
+            ctx.arc(ex, eyeY, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Crosshair ticks
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(ex - 8, eyeY);
+            ctx.lineTo(ex + 8, eyeY);
+            ctx.moveTo(ex, eyeY - 8);
+            ctx.lineTo(ex, eyeY + 8);
+            ctx.stroke();
+        });
+
+        // 5. High-Tech Telemetry HUD Label
+        ctx.font = 'bold 10px monospace';
+        ctx.fillStyle = neonColor;
+        ctx.shadowBlur = 8;
+        ctx.fillText(statusText, fx, fy - 10);
+
+        ctx.font = '9px monospace';
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+        const tiltDeg = Math.round(lastFaceBox ? (lastFaceBox.tilt || 0) : 0);
+        ctx.fillText(`NEURO-LENS AI // TILT: ${tiltDeg}° | ATTN: ${attentionScore}%`, fx, fy + fh + 16);
+
+    } else {
+        // User away: pulsing search box
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 6]);
+        ctx.strokeRect(width * 0.2, height * 0.2, width * 0.6, height * 0.6);
+        ctx.setLineDash([]);
+        ctx.font = 'bold 12px monospace';
+        ctx.fillText(statusText, width * 0.2, height * 0.16);
+    }
+
+    // 6. Draw Mobile Phone Distraction Detection Box if active
+    if (isPhonePresent && lastPhoneBox) {
+        ctx.save();
+        ctx.strokeStyle = '#EF4444';
+        ctx.fillStyle = '#EF4444';
+        ctx.shadowColor = '#EF4444';
+        ctx.shadowBlur = 18;
+        ctx.lineWidth = 2.5;
+
+        // Note: The camera <video> is mirrored via transform: scaleX(-1) in CSS.
+        // Therefore, detections on the raw video frame at x must be drawn at (width - x - pw)
+        // so that the overlay box matches the user's mirrored webcam view!
+        const pw = lastPhoneBox.width;
+        const ph = lastPhoneBox.height;
+        const px = width - lastPhoneBox.x - pw; // Correct mirrored horizontal coordinate
+        const py = lastPhoneBox.y;
+
+        ctx.strokeRect(px, py, pw, ph);
+
+        // Hazard corner stripes & label
+        ctx.fillRect(px, py - 20, Math.min(pw, 180), 20);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 10px monospace';
+        ctx.fillText('📱 SMARTPHONE DISTRACTION', px + 6, py - 6);
+        ctx.restore();
+    }
+
+    ctx.restore();
+}
+
+// Multi-Modal Detection Loop: Face, Head Pose (Roll & Yaw: Looking Right/Left), Absence, Mobile Phone
+function startFaceInBoxDetection() {
+    const v = document.getElementById('camVideo');
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+    setInterval(async () => {
+        if (!tracking || !v.videoWidth || isDetectionBusy) return;
+        isDetectionBusy = true;
+
+        try {
+            if (canvas.width !== v.videoWidth) {
+                canvas.width = v.videoWidth;
+                canvas.height = v.videoHeight;
+            }
+
+            ctx.drawImage(v, 0, 0);
+            const vw = v.videoWidth;
+            const vh = v.videoHeight;
+            const now = Date.now();
+
+            // Send frame to MediaPipe FaceMesh if ready
+            if (faceMeshModel && v.readyState >= 2) {
+                try {
+                    faceMeshModel.send({ image: v }).catch(() => {});
+                } catch (_) {}
+            }
+
+            // 1. SKIN CLUSTERING ANALYSIS (for Fallback and Secondary Validation)
+            const sampleW = Math.floor(vw * 0.90);
+            const sampleH = Math.floor(vh * 0.88);
+            const sampleX = Math.floor((vw - sampleW) / 2);
+            const sampleY = Math.floor((vh - sampleH) / 2);
+
+            const imgData = ctx.getImageData(sampleX, sampleY, sampleW, sampleH).data;
+            let skinPoints = [];
+            let sumX = 0, sumY = 0;
+            let minX = vw, maxX = 0, minY = vh, maxY = 0;
+
+            for (let y = 0; y < sampleH; y += 6) {
+                for (let x = 0; x < sampleW; x += 6) {
+                    const i = (y * sampleW + x) * 4;
+                    const r = imgData[i], g = imgData[i+1], b = imgData[i+2];
+
+                    // Strict human skin chromaticity (rejects wood, yellow lights, beige walls)
+                    const isSkin = (r > 70 && g > 40 && b > 25 && (r - g) > 12 && (g - b) > -5 && (r - b) > 15 && (r + g + b) > 160 && (r + g + b) < 700);
+
+                    if (isSkin) {
+                        const px = sampleX + x;
+                        const py = sampleY + y;
+                        skinPoints.push({ x: px, y: py });
+                        sumX += px;
+                        sumY += py;
+                        if (px < minX) minX = px;
+                        if (px > maxX) maxX = px;
+                        if (py < minY) minY = py;
+                        if (py > maxY) maxY = py;
+                    }
+                }
+            }
+
+            const clusterW = maxX - minX;
+            const clusterH = maxY - minY;
+            const skinFaceValid = skinPoints.length >= 65 && 
+                                  clusterW >= vw * 0.12 && clusterH >= vh * 0.15 &&
+                                  clusterW <= vw * 0.85 && clusterH <= vh * 0.90;
+
+            // 2. FACE PRESENCE / ABSENCE ("Left Camera")
+            const hasFaceMeshLock = lastFaceLandmarks && (now - lastFaceMeshTimestamp < 1000);
+            let faceDetected = false;
+
+            if (faceMeshModel) {
+                // If FaceMesh is active, landmark detection is primary
+                faceDetected = hasFaceMeshLock || (skinFaceValid && (now - lastFaceMeshTimestamp > 1800));
+            } else {
+                faceDetected = skinFaceValid;
+            }
+
+            isUserPresent = faceDetected;
+
+            if (faceDetected) {
+                lastGazeTime = now;
+                absenceStartTime = null;
+
+                // Determine Face Box & Center
+                let fx, fy, fw, fh, avgX, avgY;
+                if (hasFaceMeshLock) {
+                    const ptLeft = lastFaceLandmarks[234];
+                    const ptRight = lastFaceLandmarks[454];
+                    const ptTop = lastFaceLandmarks[10];
+                    const ptBottom = lastFaceLandmarks[152];
+                    
+                    const minLx = Math.min(ptLeft.x, ptRight.x) * vw;
+                    const maxLx = Math.max(ptLeft.x, ptRight.x) * vw;
+                    const minLy = Math.min(ptTop.y, ptBottom.y) * vh;
+                    const maxLy = Math.max(ptTop.y, ptBottom.y) * vh;
+
+                    // Mirrored horizontal coordinates for canvas HUD
+                    fx = Math.max(0, (1 - ptRight.x) * vw - 10);
+                    fy = Math.max(0, minLy - 15);
+                    fw = Math.max(50, (ptRight.x - ptLeft.x) * vw + 20);
+                    fh = Math.max(60, (maxLy - minLy) + 30);
+                    avgX = ((ptLeft.x + ptRight.x) / 2) * vw;
+                    avgY = ((ptTop.y + ptBottom.y) / 2) * vh;
+                } else {
+                    avgX = sumX / skinPoints.length;
+                    avgY = sumY / skinPoints.length;
+                    fx = Math.max(10, avgX - clusterW * 0.55);
+                    fy = Math.max(10, avgY - clusterH * 0.55);
+                    fw = clusterW * 1.1;
+                    fh = clusterH * 1.1;
+                }
+
+                lastFaceBox = { x: fx, y: fy, width: fw, height: fh };
+
+                // 3. HEAD ORIENTATION EVALUATION (Roll & Yaw: Looking Right / Left / Tilt)
+                let detectedOrientation = 'center';
+
+                if (hasFaceMeshLock) {
+                    const ptNose = lastFaceLandmarks[1];
+                    const ptLeftEye = lastFaceLandmarks[33];
+                    const ptRightEye = lastFaceLandmarks[263];
+                    const ptLeftEar = lastFaceLandmarks[234];
+                    const ptRightEar = lastFaceLandmarks[454];
+
+                    // Roll angle (tilt)
+                    const eyeDx = ptRightEye.x - ptLeftEye.x;
+                    const eyeDy = ptRightEye.y - ptLeftEye.y;
+                    const rollAngleDeg = Math.atan2(eyeDy, eyeDx) * (180 / Math.PI);
+
+                    // Yaw (looking left vs right)
+                    // Note: In mirrored camera view, user's right is on screen right.
+                    // In raw camera, nose shifts towards camera left (smaller x) when looking right.
+                    const eyeMidX = (ptLeftEye.x + ptRightEye.x) / 2;
+                    const faceWidth = Math.max(0.01, Math.abs(ptRightEye.x - ptLeftEye.x));
+                    const noseShift = (ptNose.x - eyeMidX) / faceWidth;
+                    
+                    const distLeftEar = Math.abs(ptNose.x - ptLeftEar.x);
+                    const distRightEar = Math.abs(ptNose.x - ptRightEar.x);
+                    const earRatio = distLeftEar / Math.max(0.001, distRightEar);
+
+                    if (noseShift < -0.16 || earRatio > 1.65) {
+                        detectedOrientation = 'right'; // Looking completely to the right side
+                    } else if (noseShift > 0.16 || earRatio < 0.60) {
+                        detectedOrientation = 'left';  // Looking completely to the left side
+                    } else if (Math.abs(rollAngleDeg) > 13) {
+                        detectedOrientation = 'tilt';  // Head tilted sideways
+                    }
+                } else {
+                    // Skin clustering orientation fallback
+                    let leftHalfSkin = 0, rightHalfSkin = 0;
+                    let covXY = 0, varX = 0;
+                    skinPoints.forEach(p => {
+                        if (p.x < avgX) leftHalfSkin++;
+                        else rightHalfSkin++;
+                        const dx = p.x - avgX;
+                        const dy = p.y - avgY;
+                        covXY += dx * dy;
+                        varX += dx * dx;
+                    });
+
+                    const skinRollDeg = Math.atan2(covXY, Math.max(1, varX)) * (180 / Math.PI);
+
+                    // In raw camera: centroid at camera left (avgX < 0.36) means user shifted/turned to screen RIGHT
+                    if (avgX < vw * 0.36 || (leftHalfSkin / Math.max(1, rightHalfSkin)) > 1.8) {
+                        detectedOrientation = 'right';
+                    } else if (avgX > vw * 0.64 || (rightHalfSkin / Math.max(1, leftHalfSkin)) > 1.8) {
+                        detectedOrientation = 'left';
+                    } else if (Math.abs(skinRollDeg) > 14) {
+                        detectedOrientation = 'tilt';
+                    }
+                }
+
+                headOrientation = detectedOrientation;
+                isHeadTilted = (headOrientation === 'tilt');
+                isHeadTurned = (headOrientation === 'left' || headOrientation === 'right');
+
+                // Trigger Head Posture / Distraction Alert
+                if (headOrientation !== 'center') {
+                    if (!headDistractionStartTime) headDistractionStartTime = now;
+                    const dur = now - headDistractionStartTime;
+
+                    if (dur >= 450) {
+                        if (now - lastHeadDistractionAlertTime > 4000) {
+                            distractionCounts.tilt++;
+                            distractionCounts.total = distractionCounts.mobile + distractionCounts.tilt + distractionCounts.away;
+                            lastHeadDistractionAlertTime = now;
+                            playDistractionBeep(true); // Double beep alert ("beep beep")
+
+                            if (headOrientation === 'right') {
+                                showDistractionBanner('⚠️ LOOKING RIGHT: LOOK STRAIGHT AT SCREEN');
+                                const joony = document.getElementById('joonyMsg');
+                                if (joony) joony.textContent = '"Aarav, you are looking away to the right! Please focus back on the reading text."';
+                            } else if (headOrientation === 'left') {
+                                showDistractionBanner('⚠️ LOOKING LEFT: LOOK STRAIGHT AT SCREEN');
+                                const joony = document.getElementById('joonyMsg');
+                                if (joony) joony.textContent = '"Aarav, you are looking away to the left! Realign your eyes with the text."';
+                            } else if (headOrientation === 'tilt') {
+                                showDistractionBanner('⚠️ HEAD TILTED: REALIGN WITH TEXT');
+                                const joony = document.getElementById('joonyMsg');
+                                if (joony) joony.textContent = '"Aarav, your head is tilting! Realign your eyes with the reading line."';
+                            }
+                        }
+                    }
+                } else {
+                    headDistractionStartTime = null;
+                }
+
+            } else {
+                // USER OUT OF CAMERA (User Left Camera)
+                headOrientation = 'center';
+                isHeadTilted = false;
+                isHeadTurned = false;
+                headDistractionStartTime = null;
+
+                if (!absenceStartTime) absenceStartTime = now;
+                const absenceDuration = now - absenceStartTime;
+
+                if (absenceDuration >= 900) {
+                    if (now - lastAwayAlertTime > 4000) {
+                        distractionCounts.away++;
+                        distractionCounts.total = distractionCounts.mobile + distractionCounts.tilt + distractionCounts.away;
+                        lastAwayAlertTime = now;
+                        playDistractionBeep(true); // Double beep alert when user leaves camera
+                        showDistractionBanner('🔴 OUT OF CAMERA: PLEASE RETURN');
+                        const joony = document.getElementById('joonyMsg');
+                        if (joony) joony.textContent = '"I don\'t see you! Please step back in front of the camera to continue reading."';
+                    }
+                }
+            }
+
+            // 4. SMARTPHONE / MOBILE PHONE DETECTION
+            let detectedPhone = false;
+            let rawPhoneBox = null;
+
+            // A. High-Accuracy COCO-SSD Deep Learning Detection
+            if (cocoModel) {
+                try {
+                    const predictions = await cocoModel.detect(v);
+                    const phonePred = predictions.find(p => 
+                        (p.class === 'cell phone' || p.class === 'remote' || p.class === 'phone' || p.class === 'electronic device' || p.class === 'book') && p.score > 0.28
+                    );
+                    if (phonePred) {
+                        detectedPhone = true;
+                        rawPhoneBox = {
+                            x: phonePred.bbox[0],
+                            y: phonePred.bbox[1],
+                            width: phonePred.bbox[2],
+                            height: phonePred.bbox[3],
+                            score: phonePred.score
+                        };
+                    }
+                } catch (_) {}
+            }
+
+            // B. Localized Optical Grid Clustering Fallback (Prevents jumping to shadows on other side)
+            if (!detectedPhone && faceDetected) {
+                const lowH = Math.floor(vh * 0.55);
+                const lowY = Math.floor(vh * 0.45);
+                const lowData = ctx.getImageData(0, lowY, vw, lowH).data;
+
+                // 12 columns x 6 rows spatial grid
+                const cols = 12, rows = 6;
+                const cellW = Math.floor(vw / cols);
+                const cellH = Math.floor(lowH / rows);
+                const gridCounts = new Array(cols * rows).fill(0);
+
+                for (let y = 0; y < lowH; y += 8) {
+                    const rIdx = Math.min(rows - 1, Math.floor(y / cellH));
+                    for (let x = 0; x < vw; x += 8) {
+                        const cIdx = Math.min(cols - 1, Math.floor(x / cellW));
+                        const idx = (y * vw + x) * 4;
+                        const r = lowData[idx], g = lowData[idx+1], b = lowData[idx+2];
+                        if (r < 48 && g < 48 && b < 48) {
+                            gridCounts[rIdx * cols + cIdx]++;
+                        }
+                    }
+                }
+
+                // Find local peak cell with high dark screen pixel density
+                let maxCount = 0, peakC = -1, peakR = -1;
+                for (let r = 0; r < rows; r++) {
+                    for (let c = 0; c < cols; c++) {
+                        const cnt = gridCounts[r * cols + c];
+                        if (cnt > maxCount) {
+                            maxCount = cnt;
+                            peakC = c;
+                            peakR = r;
+                        }
+                    }
+                }
+
+                // Only trigger if peak cell is sufficiently concentrated (at least 15 dark pixels in cell)
+                if (maxCount >= 15 && peakC !== -1) {
+                    const localMinX = Math.max(0, (peakC - 1) * cellW);
+                    const localMaxX = Math.min(vw, (peakC + 2) * cellW);
+                    const localMinY = Math.max(0, (peakR - 1) * cellH);
+                    const localMaxY = Math.min(lowH, (peakR + 2) * cellH);
+
+                    let minPX = vw, maxPX = 0, minPY = lowH, maxPY = 0, darkTotal = 0;
+                    for (let y = localMinY; y < localMaxY; y += 6) {
+                        for (let x = localMinX; x < localMaxX; x += 6) {
+                            const idx = (y * vw + x) * 4;
+                            const r = lowData[idx], g = lowData[idx+1], b = lowData[idx+2];
+                            if (r < 50 && g < 50 && b < 50) {
+                                darkTotal++;
+                                if (x < minPX) minPX = x;
+                                if (x > maxPX) maxPX = x;
+                                if (y < minPY) minPY = y;
+                                if (y > maxPY) maxPY = y;
+                            }
+                        }
+                    }
+
+                    const bw = maxPX - minPX;
+                    const bh = maxPY - minPY;
+                    const aspect = bh / Math.max(1, bw);
+
+                    if (darkTotal >= 20 && bw >= 40 && bw <= 240 && bh >= 65 && bh <= 320 && aspect >= 1.1 && aspect <= 3.2) {
+                        detectedPhone = true;
+                        rawPhoneBox = {
+                            x: minPX,
+                            y: lowY + minPY,
+                            width: bw,
+                            height: bh,
+                            score: 0.85
+                        };
+                    }
+                }
+            }
+
+            // Update Phone State & Smooth Box Coordinates
+            if (detectedPhone && rawPhoneBox) {
+                isPhonePresent = true;
+                if (!phonePresentStartTime) phonePresentStartTime = now;
+                const phoneDuration = now - phonePresentStartTime;
+
+                // Exponential Moving Average smoothing
+                if (lastPhoneBox) {
+                    lastPhoneBox = {
+                        x: lastPhoneBox.x * 0.4 + rawPhoneBox.x * 0.6,
+                        y: lastPhoneBox.y * 0.4 + rawPhoneBox.y * 0.6,
+                        width: lastPhoneBox.width * 0.4 + rawPhoneBox.width * 0.6,
+                        height: lastPhoneBox.height * 0.4 + rawPhoneBox.height * 0.6,
+                        score: rawPhoneBox.score
+                    };
+                } else {
+                    lastPhoneBox = rawPhoneBox;
+                }
+
+                if (phoneDuration >= 400) {
+                    if (now - lastPhoneAlertTime > 4000) {
+                        distractionCounts.mobile++;
+                        distractionCounts.total = distractionCounts.mobile + distractionCounts.tilt + distractionCounts.away;
+                        lastPhoneAlertTime = now;
+                        playDistractionBeep(true); // Double beep alert ("beep beep")
+                        showDistractionBanner('📱 SMARTPHONE DETECTED: PUT PHONE AWAY');
+                        const joony = document.getElementById('joonyMsg');
+                        if (joony) joony.textContent = '"Smartphone detected in view! Put your phone away, Aarav, to keep your reading momentum going."';
+                    }
+                }
+            } else {
+                isPhonePresent = false;
+                phonePresentStartTime = null;
+                lastPhoneBox = null; // Clear so box never lingers or shows on other side
+            }
+
+            // Update UI Counters and Status
+            updateDistractionUI();
+
+        } finally {
+            isDetectionBusy = false;
+        }
+    }, 150);
+}
+
+function showDistractionBanner(text) {
+    const banner = document.getElementById('hudDistractionBanner');
+    const bannerText = document.getElementById('distractionBannerText');
+    if (banner && bannerText) {
+        bannerText.textContent = text;
+        banner.style.display = 'flex';
+        setTimeout(() => {
+            banner.style.display = 'none';
+        }, 4000);
+    }
+}
+
+function updateDistractionUI() {
+    const totalEl = document.getElementById('totalDistractionsVal');
+    const mobileEl = document.getElementById('mobileDistractionsVal');
+    const tiltEl = document.getElementById('tiltDistractionsVal');
+    const awayEl = document.getElementById('awayDistractionsVal');
+    const statusChip = document.getElementById('hudStatusChip');
+
+    distractionCounts.total = distractionCounts.mobile + distractionCounts.tilt + distractionCounts.away;
+
+    if (totalEl) totalEl.textContent = distractionCounts.total;
+    if (mobileEl) mobileEl.textContent = distractionCounts.mobile;
+    if (tiltEl) tiltEl.textContent = distractionCounts.tilt;
+    if (awayEl) awayEl.textContent = distractionCounts.away;
+
+    if (statusChip) {
+        if (isPhonePresent) {
+            statusChip.className = 'hud-status-chip warning';
+            statusChip.innerHTML = '<span class="hud-status-dot"></span> Phone Distraction';
+        } else if (!isUserPresent) {
+            statusChip.className = 'hud-status-chip warning';
+            statusChip.innerHTML = '<span class="hud-status-dot"></span> Left Camera';
+        } else if (headOrientation === 'right') {
+            statusChip.className = 'hud-status-chip tilt';
+            statusChip.innerHTML = '<span class="hud-status-dot"></span> Looking Right';
+        } else if (headOrientation === 'left') {
+            statusChip.className = 'hud-status-chip tilt';
+            statusChip.innerHTML = '<span class="hud-status-dot"></span> Looking Left';
+        } else if (headOrientation === 'tilt') {
+            statusChip.className = 'hud-status-chip tilt';
+            statusChip.innerHTML = '<span class="hud-status-dot"></span> Head Tilted';
+        } else {
+            statusChip.className = 'hud-status-chip';
+            statusChip.innerHTML = '<span class="hud-status-dot"></span> Focused';
+        }
+    }
+}
+
+function updateAnalytics() {
+    if (!tracking) return;
+    
+    const now = Date.now();
+    const isAway = !isUserPresent || (now - lastGazeTime > 3000) || document.hidden;
+    const isHeadDistracted = (headOrientation !== 'center');
+
+    const attBar = document.getElementById('attBar');
+    const attLabel = document.getElementById('attLabel');
+    const awayEl = document.getElementById('awayTime');
+
+    if (!isAway && !isPhonePresent && !isHeadDistracted) {
+        // Recovery when focused
+        if (attentionScore < 100) attentionScore = Math.min(100, attentionScore + 3);
+
+        if (attBar) {
+            attBar.style.width = Math.max(0, attentionScore) + '%';
+            attBar.style.background = 'var(--card-green-icon)';
+        }
+        if (attLabel) {
+            attLabel.textContent = `${attentionScore}% Focused`;
+            attLabel.style.color = 'var(--card-green-icon)';
+        }
+        const warning = document.getElementById('focus-warning');
+        if (warning) warning.style.display = 'none';
+
+        // Highlight active reading line based on time
+        const elapsed = Math.floor(Date.now() / 3000) % 5;
+        document.querySelectorAll('.reading-line').forEach((el, i) => {
+            el.classList.toggle('focused', i === elapsed);
+        });
+    } else {
+        // Penalty deduction based on severity
+        if (isPhonePresent) {
+            attentionScore -= 12; // Heavy penalty for smartphone
+        } else if (isAway) {
+            attentionScore -= 10; // Left camera penalty
+        } else if (isHeadDistracted) {
+            attentionScore -= 6;  // Head tilt / turned penalty
+        }
+
+        // Clamp at minimum -40% to show negative red score penalty
+        if (attentionScore < -40) attentionScore = -40;
+
+        // If score is beyond minus / in red: trigger double beep ("beep beep")
+        if (attentionScore <= 0) {
+            if (now - lastMinusBeepTime > 4000) {
+                lastMinusBeepTime = now;
+                playDistractionBeep(true); // 2 times "beep beep"
+            }
+        }
+
+        if (attBar) {
+            // In red zone
+            const displayPct = attentionScore > 0 ? attentionScore : Math.abs(attentionScore);
+            attBar.style.width = Math.min(100, displayPct) + '%';
+            attBar.style.background = '#EF4444';
+        }
+
+        if (attLabel) {
+            if (attentionScore < 0) {
+                attLabel.textContent = `${attentionScore}% (Critical Minus Penalty!)`;
+                attLabel.style.color = '#EF4444';
+            } else {
+                let reason = 'Looking Away!';
+                if (isPhonePresent) reason = 'Phone Distraction!';
+                else if (!isUserPresent) reason = 'Left Camera!';
+                else if (headOrientation === 'right') reason = 'Looking Right!';
+                else if (headOrientation === 'left') reason = 'Looking Left!';
+                else if (headOrientation === 'tilt') reason = 'Head Tilted!';
+
+                attLabel.textContent = `${attentionScore}% ${reason}`;
+                attLabel.style.color = '#EF4444';
+            }
+        }
+
+        const warning = document.getElementById('focus-warning');
+        if (warning) {
+            warning.style.display = 'flex';
+            warning.innerHTML = `<i class="ph-fill ph-warning-circle"></i> ${attentionScore < 0 ? 'CRITICAL DISTRACTION PENALTY: ' + attentionScore + '%' : 'DISTRACTION DETECTED!'}`;
+        }
+
+        if (isAway) {
+            awaySeconds++;
+            if (awayEl) awayEl.textContent = awaySeconds + 's';
+        }
+    }
+}
+
+// ========================
+// FEATURE 2: HANDWRITING
+// ========================
+let hwCanvas, hwCtx, drawing = false;
+let bMinX = Infinity, bMaxX = -Infinity, bMinY = Infinity, bMaxY = -Infinity;
+let hasStrokes = false;
+
+function initCanvas() {
+    hwCanvas = document.getElementById('hwCanvas');
+    if (!hwCanvas) return;
+    const wrap = document.getElementById('canvasWrap');
+    const rect = wrap.getBoundingClientRect();
+    hwCanvas.width = rect.width;
+    hwCanvas.height = rect.height;
+    hwCtx = hwCanvas.getContext('2d');
+    hwCtx.lineCap = 'round';
+    hwCtx.lineJoin = 'round';
+    hwCtx.clearRect(0, 0, hwCanvas.width, hwCanvas.height);
+    drawTrace();
+}
+
+function drawTrace() {
+    if (!hwCtx) return;
+    hwCtx.save();
+    // Match the div's dynamic scaling
+    let fontSize = 350;
+    if (practiceMode === 'word') {
+        fontSize = currentItem.length > 3 ? 100 : 140;
+    }
+    hwCtx.font = `bold ${fontSize}px Lexend`;
+    hwCtx.fillStyle = "rgba(0,0,0,0.06)";
+    hwCtx.textAlign = "center";
+    hwCtx.textBaseline = "middle";
+    hwCtx.fillText(currentItem, hwCanvas.width/2, hwCanvas.height/2);
+    hwCtx.restore();
+}
+
+// Initialize on load
+window.addEventListener('load', () => setTimeout(initCanvas, 200));
+window.addEventListener('resize', initCanvas);
+
+function getPos(e) {
+    const r = hwCanvas.getBoundingClientRect();
+    const t = e.touches ? e.touches[0] : e;
+    return { x: t.clientX - r.left, y: t.clientY - r.top };
+}
+
+function onDown(e) {
+    e.preventDefault();
+    if (!hwCtx) {
+        initCanvas();
+        // Give it a tiny delay to ensure width/height are set
+        setTimeout(() => {
+            _onDown(e);
+        }, 10);
+    } else {
+        _onDown(e);
+    }
+}
+
+function _onDown(e) {
+    drawing = true;
+    hasStrokes = true;
+    const p = getPos(e);
+    hwCtx.beginPath();
+    hwCtx.moveTo(p.x, p.y);
+    hwCtx.strokeStyle = '#1E293B';
+    hwCtx.lineWidth = 10;
+    trackB(p.x, p.y);
+    document.getElementById('snapBox').classList.remove('show');
+}
+
+function onMove(e) {
+    if (!drawing) return;
+    e.preventDefault();
+    const p = getPos(e);
+    hwCtx.lineTo(p.x, p.y);
+    hwCtx.stroke();
+    trackB(p.x, p.y);
+    updateSnapPreview();
+    
+    // Throttled real-time analysis (every 100ms roughly)
+    if (Date.now() % 10 === 0) {
+        analyzeDrawing(true); // silent mode
+    }
+}
+
+function onUp() { 
+    if (drawing) {
+        drawing = false; 
+        analyzeDrawing(); // Real-time accuracy on stroke end
+    }
+}
+
+function trackB(x, y) {
+    if (x < bMinX) bMinX = x;
+    if (x > bMaxX) bMaxX = x;
+    if (y < bMinY) bMinY = y;
+    if (y > bMaxY) bMaxY = y;
+}
+
+// Attach events via delegation on the wrap
+document.addEventListener('DOMContentLoaded', () => {
+    const c = document.getElementById('hwCanvas');
+    c.addEventListener('mousedown', onDown);
+    c.addEventListener('mousemove', onMove);
+    c.addEventListener('mouseup', onUp);
+    c.addEventListener('mouseleave', onUp);
+    c.addEventListener('touchstart', onDown, { passive: false });
+    c.addEventListener('touchmove', onMove, { passive: false });
+    c.addEventListener('touchend', onUp);
+});
+
+function clearPad() {
+    if (!hwCtx) initCanvas();
+    hwCtx.clearRect(0, 0, hwCanvas.width, hwCanvas.height);
+    bMinX = Infinity; bMaxX = -Infinity; bMinY = Infinity; bMaxY = -Infinity;
+    hasStrokes = false;
+    document.getElementById('neatBar').style.width = '0%';
+    document.getElementById('neatLabel').textContent = 'Draw to analyze';
+    document.getElementById('snapBox').classList.remove('show');
+}
+
+function updateSnapPreview() {
+    const snap = document.getElementById('snap-canvas');
+    const sCtx = snap.getContext('2d');
+    snap.width = 120; snap.height = 120;
+    sCtx.fillStyle = '#FFF';
+    sCtx.fillRect(0, 0, 120, 120);
+    const scale = Math.min(120 / hwCanvas.width, 120 / hwCanvas.height);
+    const dW = hwCanvas.width * scale, dH = hwCanvas.height * scale;
+    const dX = (120 - dW) / 2, dY = (120 - dH) / 2;
+    sCtx.drawImage(hwCanvas, 0, 0, hwCanvas.width, hwCanvas.height, dX, dY, dW, dH);
+    document.getElementById('snapBox').classList.add('show');
+
+}
+
+const letters = ['b', 'd', 'p', 'q', 'g'];
+const words = ['bat', 'dad', 'dog', 'pig', 'sun', 'box', 'cup', 'cat', 'bed'];
+let practiceMode = 'letter'; 
+let currentItem = 'b';
+
+function toggleMode() {
+    practiceMode = practiceMode === 'letter' ? 'word' : 'letter';
+    document.getElementById('modeLabel').textContent = practiceMode === 'letter' ? 'Switch to Words' : 'Switch to Letters';
+    nextItem();
+}
+
+function nextItem() {
+    if (practiceMode === 'letter') {
+        currentItem = letters[Math.floor(Math.random() * letters.length)];
+    } else {
+        currentItem = words[Math.floor(Math.random() * words.length)];
+    }
+    
+    // Update the background trace div
+    const traceEl = document.getElementById('traceLetter');
+    traceEl.textContent = currentItem;
+    
+    // Dynamically adjust font size so words don't overflow and disappear
+    if (practiceMode === 'word') {
+        traceEl.style.fontSize = currentItem.length > 3 ? '100px' : '140px';
+    } else {
+        traceEl.style.fontSize = '350px';
+    }
+    
+    clearPad(); // This will also call drawTrace() on the canvas
+    
+    const tips = {
+        'b': '"Bat before the ball! Draw the line down first, then the bump."',
+        'd': '"Drum before the stick! Circle first, then the tall line."',
+        'p': '"Pull down, then loop around to the right."',
+        'q': '"Quick circle, then pull down and flick right."',
+        'g': '"Curve like a C, go up, then swing down and hook left."'
+    };
+    
+    if (practiceMode === 'letter') {
+        document.getElementById('joonyHW').textContent = tips[currentItem] || '"Trace the letter carefully!"';
+    } else {
+        document.getElementById('joonyHW').textContent = `"Let's practice the word '${currentItem}'! Write each letter clearly inside the box."`;
+    }
+}
+
+function analyzeDrawing(silent = false) {
+    if (!hasStrokes || bMinX >= bMaxX || !hwCtx) {
+        if (!silent) document.getElementById('joonyHW').textContent = '"Draw the letter first!"';
+        return;
+    }
+
+    try {
+        const snap = document.getElementById('snap-canvas');
+        const sCtx = snap.getContext('2d');
+        snap.width = 100; snap.height = 100;
+
+        // 1. Draw Template to hidden canvas
+        const tempCanvas = document.createElement('canvas');
+        tempCanvas.width = 100; tempCanvas.height = 100;
+        const tCtx = tempCanvas.getContext('2d');
+        tCtx.fillStyle = 'white'; tCtx.fillRect(0,0,100,100);
+        // Larger template for better matching
+        const tFontSize = practiceMode === 'word' ? 40 : 90;
+        tCtx.font = `bold ${tFontSize}px Lexend`;
+        tCtx.textAlign = 'center'; tCtx.textBaseline = 'middle';
+        tCtx.fillStyle = 'black';
+        tCtx.fillText(currentItem, 50, 50);
+
+        // 2. Draw User Strokes to hidden canvas (normalized)
+        const userCanvas = document.createElement('canvas');
+        userCanvas.width = 100; userCanvas.height = 100;
+        const uCtx = userCanvas.getContext('2d');
+        uCtx.fillStyle = 'white'; uCtx.fillRect(0,0,100,100);
+        
+        const pad = 20;
+        const width = bMaxX - bMinX;
+        const height = bMaxY - bMinY;
+        const scale = Math.min(80 / width, 80 / height);
+        const dW = width * scale, dH = height * scale;
+        const dX = (100 - dW) / 2, dY = (100 - dH) / 2;
+
+        uCtx.drawImage(hwCanvas, bMinX - 5, bMinY - 5, width + 10, height + 10, dX, dY, dW, dH);
+
+        // 3. Compare Pixels (Pixel-wise match)
+        const tData = tCtx.getImageData(0,0,100,100).data;
+        const uData = uCtx.getImageData(0,0,100,100).data;
+        
+        let match = 0;
+        let totalTemplate = 0;
+        for (let i = 0; i < tData.length; i += 4) {
+            const isTemplate = tData[i] < 128; // black is template
+            const isUser = uData[i] < 128;     // black is user
+            if (isTemplate) {
+                totalTemplate++;
+                if (isUser) match++;
+            }
+        }
+
+        let score = Math.round((match / totalTemplate) * 100);
+        // Bonus for staying within bounds
+        score = Math.min(100, score + 10); 
+        
+        // Update UI
+        document.getElementById('neatBar').style.width = score + '%';
+        document.getElementById('neatLabel').textContent = score + '% Accuracy';
+
+        // Update preview
+        sCtx.drawImage(userCanvas, 0, 0);
+        document.getElementById('snapBox').classList.add('show');
+
+        if (!silent) {
+            if (score > 80) {
+                document.getElementById('joonyHW').textContent = `"Excellent! Your '${currentItem}' matches the template perfectly! 🎉"`;
+            } else if (score > 40) {
+                document.getElementById('joonyHW').textContent = `"Good job! You're following the shape. Try to cover the template more closely. 💪"`;
+            } else {
+                document.getElementById('joonyHW').textContent = `"Try to trace the '${currentItem}' more carefully. Follow the lines! ✨"`;
+            }
+        }
+    } catch (err) {
+        console.error(err);
+    }
+}
+</script>
+    <script src="script.js"></script>
+</body>
+</html>

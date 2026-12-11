@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maple AI - Career Galaxy</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{font-family:'Outfit',sans-serif;background:#f8fafc;color:#0f172a;display:flex;height:100vh;overflow:hidden;}
+
+        .sidebar{width:260px;background:#ffffff;border-right:1px solid #e2e8f0;display:flex;flex-direction:column;padding:24px;z-index:10;}
+        .sidebar-header{font-size:20px;font-weight:800;margin-bottom:40px;color:#0f172a;}
+        .nav-section{font-size:11px;font-weight:600;color:#64748b;margin:20px 0 8px 14px;text-transform:uppercase;letter-spacing:.5px;}
+        .sidebar-nav{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px;}
+        .sidebar-nav::-webkit-scrollbar { width: 4px; }
+        .sidebar-nav::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .nav-item{display:flex;align-items:center;gap:12px;padding:10px 14px;color:#64748b;text-decoration:none;border-radius:10px;font-size:13.5px;font-weight:500;transition:.2s;}
+        .nav-item:hover{background:#f1f5f9;color:#0f172a;}
+        
+        .main{flex:1;overflow-y:auto;position:relative;}
+        .stars-bg{position:fixed;top:0;left:260px;right:0;bottom:0;background:radial-gradient(ellipse at 30% 20%,rgba(126,65,250,0.05) 0%,transparent 60%),radial-gradient(ellipse at 70% 80%,rgba(14,165,233,0.04) 0%,transparent 50%);pointer-events:none;z-index:0;}
+
+        .content{position:relative;z-index:1;padding:40px 50px 80px;}
+        .page-title{font-size:36px;font-weight:800;background:linear-gradient(135deg,#a78bfa,#0ea5e9,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:6px;}
+        .page-sub{color:#64748b;font-size:15px;margin-bottom:40px;}
+
+        /* Domain Selector */
+        .domain-selector{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:40px;}
+        .domain-chip{padding:10px 20px;border-radius:30px;border:1px solid rgba(126,65,250,0.2);background:rgba(126,65,250,0.05);color:#a78bfa;font-size:13px;font-weight:600;cursor:pointer;transition:.3s;position:relative;overflow:hidden;}
+        .domain-chip:hover,.domain-chip.active{background:rgba(126,65,250,0.2);border-color:#7e41fa;color:#fff;box-shadow:0 0 20px rgba(126,65,250,0.3);}
+        .domain-chip .pulse{position:absolute;top:50%;left:50%;width:6px;height:6px;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;}
+        .domain-chip.active .pulse{background:#7e41fa;animation:chipPulse 2s infinite;}
+        @keyframes chipPulse{0%{box-shadow:0 0 0 0 rgba(126,65,250,0.5);}100%{box-shadow:0 0 0 20px rgba(126,65,250,0);}}
+
+        /* Galaxy View */
+        .galaxy-container{display:none;animation:fadeUp .5s ease;}
+        .galaxy-container.visible{display:block;}
+        @keyframes fadeUp{from{opacity:0;transform:translateY(30px);}to{opacity:1;transform:translateY(0);}}
+
+        /* Power Core Card */
+        .power-core-card{background:#ffffff;border:1px solid #e2e8f0;border-radius:24px;padding:32px;margin-bottom:28px;box-shadow:0 4px 15px -3px rgba(0,0,0,0.05);position:relative;overflow:hidden;}
+        .power-core-card::before{content:'';position:absolute;top:-50%;left:-50%;width:200%;height:200%;background:radial-gradient(circle,rgba(126,65,250,0.04) 0%,transparent 50%);animation:coreRotate 20s linear infinite;}
+        @keyframes coreRotate{to{transform:rotate(360deg);}}
+
+        .core-header{display:flex;align-items:center;gap:16px;margin-bottom:24px;position:relative;z-index:1;}
+        .core-icon{width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:28px;position:relative;}
+        .core-icon::after{content:'';position:absolute;inset:-4px;border-radius:20px;border:2px solid;opacity:.3;animation:iconPulse 3s infinite;}
+        @keyframes iconPulse{0%,100%{opacity:.2;transform:scale(1);}50%{opacity:.5;transform:scale(1.05);}}
+        .core-title{font-size:24px;font-weight:700;}
+        .core-badge{padding:4px 12px;border-radius:20px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;}
+
+        /* Power Meters */
+        .power-meters{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin-bottom:28px;position:relative;z-index:1;}
+        .meter{text-align:center;}
+        .meter-ring{width:72px;height:72px;border-radius:50%;margin:0 auto 8px;position:relative;display:flex;align-items:center;justify-content:center;}
+        .meter-ring svg{position:absolute;width:100%;height:100%;transform:rotate(-90deg);}
+        .meter-ring circle{fill:none;stroke-width:4;stroke-linecap:round;}
+        .meter-ring .track{stroke:#f1f5f9;}
+        .meter-ring .fill{transition:stroke-dashoffset 1.5s cubic-bezier(.4,0,.2,1);}
+        .meter-val{font-size:16px;font-weight:700;position:relative;z-index:1;}
+        .meter-label{font-size:11px;color:#64748b;font-weight:600;}
+
+        /* Skill Tree */
+        .skill-tree{position:relative;z-index:1;}
+        .skill-tree h3{font-size:16px;margin-bottom:16px;color:#64748b;}
+        .skill-path{display:flex;align-items:center;gap:0;flex-wrap:wrap;}
+        .skill-node{padding:8px 16px;border-radius:10px;font-size:12px;font-weight:600;border:1px solid rgba(126,65,250,0.2);background:rgba(126,65,250,0.05);color:#7e41fa;white-space:nowrap;transition:.3s;cursor:default;}
+        .skill-node:hover{background:rgba(126,65,250,0.1);border-color:#7e41fa;box-shadow:0 0 15px rgba(126,65,250,0.2);}
+        .skill-arrow{color:#cbd5e1;margin:0 4px;font-size:14px;}
+
+        /* Company Ecosystem */
+        .company-orbit{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;position:relative;z-index:1;}
+        .company-tag{padding:6px 14px;border-radius:20px;background:rgba(14,165,233,0.1);border:1px solid rgba(14,165,233,0.2);color:#0284c7;font-size:12px;font-weight:600;animation:orbitFloat 4s ease-in-out infinite;}
+        .company-tag:nth-child(2n){animation-delay:.5s;}
+        .company-tag:nth-child(3n){animation-delay:1s;}
+        @keyframes orbitFloat{0%,100%{transform:translateY(0);}50%{transform:translateY(-4px);}}
+
+        /* Timeline Tunnel */
+        .timeline-tunnel{display:flex;gap:0;margin-bottom:28px;position:relative;z-index:1;overflow-x:auto;padding-bottom:8px;}
+        .timeline-tunnel::-webkit-scrollbar{height:4px;}
+        .timeline-tunnel::-webkit-scrollbar-thumb{background:rgba(126,65,250,0.3);border-radius:4px;}
+        .tl-node{min-width:180px;padding:20px;border-radius:16px;background:rgba(126,65,250,0.03);border:1px solid rgba(126,65,250,0.1);position:relative;flex-shrink:0;}
+        .tl-node::after{content:'→';position:absolute;right:-14px;top:50%;transform:translateY(-50%);color:#cbd5e1;font-size:18px;}
+        .tl-node:last-child::after{display:none;}
+        .tl-year{font-size:22px;font-weight:800;background:linear-gradient(135deg,#a78bfa,#0ea5e9);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:8px;}
+        .tl-jobs{list-style:none;padding:0;}
+        .tl-jobs li{font-size:12px;color:#475569;padding:3px 0;display:flex;align-items:center;gap:6px;}
+        .tl-jobs li::before{content:'◆';color:#7e41fa;font-size:6px;}
+
+        /* AI Suggestion */
+        .ai-suggest{background:linear-gradient(135deg,rgba(126,65,250,0.05),rgba(14,165,233,0.05));border:1px solid rgba(126,65,250,0.15);border-radius:20px;padding:24px;margin-top:28px;position:relative;z-index:1;}
+        .ai-suggest h3{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:16px;}
+        .ai-suggest p{color:#475569;font-size:14px;line-height:1.6;}
+
+        /* Simulation Panel */
+        .sim-panel{background:#ffffff;border:1px solid #e2e8f0;box-shadow:0 4px 15px -3px rgba(0,0,0,0.05);border-radius:20px;padding:24px;margin-top:28px;position:relative;z-index:1;}
+        .sim-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:16px;}
+        .sim-step{text-align:center;padding:16px 12px;border-radius:14px;background:rgba(126,65,250,0.03);border:1px solid rgba(126,65,250,0.1);}
+        .sim-step i{font-size:28px;margin-bottom:8px;display:block;}
+        .sim-step h4{font-size:13px;margin-bottom:4px;}
+        .sim-step p{font-size:11px;color:#64748b;}
+    </style>
+    <script src="global-profile.js"></script>
+    <script src="maple-analytics.js"></script>
+    <script src="maple-global-ui.js"></script>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="sidebar-header" style="font-size: 28px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 10px; height: 70px; background: linear-gradient(90deg, #06b6d4 0%, #3b82f6 50%, #d946ef 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+            <i class="ph-fill ph-sparkle" style="color: #06b6d4; font-size: 32px; margin-right: 0;"></i> Maple AI
+        </div>
+        <div class="sidebar-nav">
+            <a href="index.html" class="nav-item"><i class="ph ph-squares-four"></i> Dashboard</a>
+            <a href="adaptive-assessment.html" class="nav-item"><i class="ph ph-clipboard-text"></i> Test</a>
+            <a href="mistakes.html" class="nav-item"><i class="ph ph-warning-circle"></i> Mistakes</a>
+            
+            <div class="nav-section">Behavioral AI</div>
+            <a href="speed.html" class="nav-item"><i class="ph ph-lightning"></i> Speed</a>
+            <a href="frequent-visits.html" class="nav-item"><i class="ph ph-chart-line-up"></i> Frequent Visits</a>
+            <a href="focus.html" class="nav-item"><i class="ph ph-target"></i> Focus</a>
+            <a href="performance.html" class="nav-item"><i class="ph ph-trend-up"></i> Performance DNA</a>
+            <a href="ai-focus-camera.html" class="nav-item"><i class="ph ph-webcam"></i> AI Focus Camera</a>
+
+            <div class="nav-section">Career AI</div>
+            <a href="career-galaxy.html" class="nav-item active"><i class="ph ph-planet"></i> Career Galaxy</a>
+
+            <div class="signin-card" id="sidebarSigninCard" style="margin: 12px 0; padding: 16px; border-radius: 12px; background: linear-gradient(135deg, rgba(147,51,234,0.06), rgba(59,130,246,0.06)); border: 1px dashed rgba(147,51,234,0.25); text-align: center;">
+                <p style="font-size: 12px; color: #64748b; margin:0;">Profile Loading...</p>
+            </div>
+
+            <a href="dyslexia-dashboard.html" class="nav-item" style="margin-top: auto;"><i class="ph ph-text-aa"></i> Dyslexia Mode</a>
+            <a href="focusbuddy/index.html" class="nav-item"><i class="ph ph-brain"></i> ADHD FocusBuddy</a>
+        </div>
+    </div>
+
+    <div class="main">
+        <div class="stars-bg"></div>
+        <div class="content">
+            <h1 class="page-title">Future Scope Universe</h1>
+            <p class="page-sub">Explore trending engineering domains through an AI-powered career exploration system.</p>
+
+            <div class="domain-selector" id="domainSelector"></div>
+            <div class="galaxy-container" id="galaxyView"></div>
+        </div>
+    </div>
+
+<script>
+const DOMAINS = {
+    "AI / ML": {
+        icon: "ph-brain", color: "#a855f7", demandLevel: 97, salaryPotential: 92, growthRate: 95, scope: 98, difficulty: 78,
+        skills: ["Python", "Machine Learning", "Deep Learning", "Computer Vision", "NLP", "AI Engineer"],
+        companies: ["Google", "OpenAI", "NVIDIA", "Microsoft", "DeepMind", "Meta AI"],
+        timeline: {
+            "2025": ["ML Engineer", "Data Scientist", "AI Researcher"],
+            "2030": ["AI Safety Engineer", "AGI Architect", "Neuro-AI Developer"],
+            "2035": ["Autonomous Systems Lead", "AI Ethics Director", "Quantum ML Scientist"]
+        },
+        badge: "Future Dominant", badgeColor: "#a855f7",
+        sim: { salary: "₹12–50 LPA", lifestyle: "High-demand remote roles", apps: "Self-driving cars, Medical AI, ChatGPT" }
+    },
+    "Cybersecurity": {
+        icon: "ph-shield-check", color: "#3b82f6", demandLevel: 91, salaryPotential: 88, growthRate: 89, scope: 93, difficulty: 72,
+        skills: ["Networking", "Ethical Hacking", "SIEM Tools", "Penetration Testing", "Cloud Security", "SOC Analyst"],
+        companies: ["Cisco", "Palo Alto", "IBM Security", "CrowdStrike", "Fortinet"],
+        timeline: {
+            "2025": ["SOC Analyst", "Pen Tester", "Security Engineer"],
+            "2030": ["AI Threat Hunter", "Zero-Trust Architect", "Quantum Crypto Engineer"],
+            "2035": ["Cyber Defense Director", "Neural Security Analyst"]
+        },
+        badge: "Rapid Growth", badgeColor: "#3b82f6",
+        sim: { salary: "₹8–35 LPA", lifestyle: "Mission-critical, global demand", apps: "Banking, Defense, Cloud infra" }
+    },
+    "Robotics": {
+        icon: "ph-robot", color: "#f59e0b", demandLevel: 78, salaryPotential: 82, growthRate: 85, scope: 88, difficulty: 85,
+        skills: ["ROS", "Embedded C", "Computer Vision", "Sensor Fusion", "SLAM", "Mechatronics"],
+        companies: ["Tesla", "Boston Dynamics", "ABB", "Fanuc", "iRobot"],
+        timeline: {
+            "2025": ["Robotics Engineer", "Automation Specialist"],
+            "2030": ["Surgical Robotics Dev", "Swarm AI Engineer", "Humanoid Designer"],
+            "2035": ["Autonomous Fleet Manager", "Bio-Robotics Scientist"]
+        },
+        badge: "Emerging Leader", badgeColor: "#f59e0b",
+        sim: { salary: "₹10–40 LPA", lifestyle: "Hardware + Software hybrid", apps: "Manufacturing, Healthcare, Space" }
+    },
+    "Data Science": {
+        icon: "ph-chart-scatter", color: "#10b981", demandLevel: 90, salaryPotential: 87, growthRate: 82, scope: 89, difficulty: 65,
+        skills: ["Statistics", "Python", "SQL", "Tableau", "Big Data", "Feature Engineering"],
+        companies: ["Amazon", "Netflix", "Spotify", "Uber", "Airbnb"],
+        timeline: {
+            "2025": ["Data Analyst", "BI Developer", "Data Engineer"],
+            "2030": ["Decision Scientist", "Real-Time Analytics Architect"],
+            "2035": ["Chief Data Officer", "Predictive Systems Director"]
+        },
+        badge: "High Demand", badgeColor: "#10b981",
+        sim: { salary: "₹8–30 LPA", lifestyle: "Analytics-driven, flexible", apps: "E-commerce, Healthcare analytics, Finance" }
+    },
+    "Cloud Computing": {
+        icon: "ph-cloud", color: "#0ea5e9", demandLevel: 93, salaryPotential: 90, growthRate: 88, scope: 94, difficulty: 68,
+        skills: ["AWS", "Azure", "Docker", "Kubernetes", "Terraform", "DevOps"],
+        companies: ["AWS", "Microsoft Azure", "Google Cloud", "Cloudflare", "DigitalOcean"],
+        timeline: {
+            "2025": ["Cloud Engineer", "DevOps Engineer", "SRE"],
+            "2030": ["Multi-Cloud Architect", "Edge Computing Lead"],
+            "2035": ["Quantum Cloud Strategist", "Planetary Scale Infra Lead"]
+        },
+        badge: "Industry Standard", badgeColor: "#0ea5e9",
+        sim: { salary: "₹10–45 LPA", lifestyle: "Infrastructure backbone roles", apps: "Every SaaS, Streaming, AI infra" }
+    },
+    "Game Development": {
+        icon: "ph-game-controller", color: "#ec4899", demandLevel: 72, salaryPotential: 75, growthRate: 80, scope: 82, difficulty: 70,
+        skills: ["Unity", "Unreal Engine", "C#", "3D Modeling", "Game Physics", "Shader Programming"],
+        companies: ["Epic Games", "Ubisoft", "Riot Games", "Rockstar", "Nintendo"],
+        timeline: {
+            "2025": ["Game Developer", "Level Designer", "QA Tester"],
+            "2030": ["Metaverse Architect", "XR Experience Designer"],
+            "2035": ["Neural Game Director", "Holographic World Builder"]
+        },
+        badge: "Creative Industry", badgeColor: "#ec4899",
+        sim: { salary: "₹6–25 LPA", lifestyle: "Creative, passion-driven", apps: "AAA Games, VR/AR, Metaverse" }
+    },
+    "Electronics": {
+        icon: "ph-cpu", color: "#f97316", demandLevel: 74, salaryPotential: 76, growthRate: 70, scope: 78, difficulty: 80,
+        skills: ["VLSI", "PCB Design", "Embedded Systems", "IoT", "Signal Processing", "FPGA"],
+        companies: ["Intel", "Qualcomm", "Texas Instruments", "Samsung", "TSMC"],
+        timeline: {
+            "2025": ["Embedded Engineer", "VLSI Designer", "IoT Developer"],
+            "2030": ["Chip Architect", "Quantum Hardware Engineer"],
+            "2035": ["Neuromorphic Chip Designer", "Nano-Electronics Scientist"]
+        },
+        badge: "Hardware Foundation", badgeColor: "#f97316",
+        sim: { salary: "₹7–30 LPA", lifestyle: "Core engineering, R&D focused", apps: "Semiconductors, IoT, EV tech" }
+    }
+};
+
+// Build domain chips
+const selector = document.getElementById('domainSelector');
+const view = document.getElementById('galaxyView');
+
+Object.keys(DOMAINS).forEach(name => {
+    const d = DOMAINS[name];
+    const chip = document.createElement('div');
+    chip.className = 'domain-chip';
+    chip.innerHTML = `<i class="ph-fill ${d.icon}" style="margin-right:6px;"></i>${name}<span class="pulse"></span>`;
+    chip.addEventListener('click', () => {
+        document.querySelectorAll('.domain-chip').forEach(c => c.classList.remove('active'));
+        chip.classList.add('active');
+        renderGalaxy(name, d);
+    });
+    selector.appendChild(chip);
+});
+
+function renderGalaxy(name, d) {
+    const circ = 2 * Math.PI * 30;
+    const meterHTML = (label, val, col) => `
+        <div class="meter">
+            <div class="meter-ring">
+                <svg viewBox="0 0 72 72"><circle class="track" cx="36" cy="36" r="30"/><circle class="fill" cx="36" cy="36" r="30" stroke="${col}" stroke-dasharray="${circ}" stroke-dashoffset="${circ - (circ * val / 100)}"/></svg>
+                <span class="meter-val" style="color:${col};">${val}</span>
+            </div>
+            <div class="meter-label">${label}</div>
+        </div>`;
+
+    const skillHTML = d.skills.map((s,i) => `<span class="skill-node">${s}</span>${i < d.skills.length - 1 ? '<span class="skill-arrow">→</span>' : ''}`).join('');
+    const compHTML = d.companies.map(c => `<span class="company-tag">${c}</span>`).join('');
+
+    let tlHTML = '';
+    Object.entries(d.timeline).forEach(([year, jobs]) => {
+        tlHTML += `<div class="tl-node"><div class="tl-year">${year}</div><ul class="tl-jobs">${jobs.map(j => `<li>${j}</li>`).join('')}</ul></div>`;
+    });
+
+    // AI suggestion from real analytics
+    let aiText = `Based on current industry trends, <b>${name}</b> shows a <b>${d.growthRate}%</b> growth trajectory. This domain is classified as "<b>${d.badge}</b>" with strong long-term career potential.`;
+    try {
+        const test = MapleAnalytics.computeTestInsights();
+        if (test && test.accuracy > 0) {
+            aiText = `Based on your <b>${test.accuracy}% test accuracy</b> and analytical performance, <b>${name}</b> aligns well with your learning profile. Growth rate: <b>${d.growthRate}%</b> — classified as "<b>${d.badge}</b>".`;
+        }
+    } catch(e) {}
+
+    view.innerHTML = `
+        <div class="power-core-card">
+            <div class="core-header">
+                <div class="core-icon" style="background:${d.color}20;color:${d.color};"><i class="ph-fill ${d.icon}"></i><div style="border-color:${d.color};" class=""></div></div>
+                <div>
+                    <div class="core-title">${name}</div>
+                    <span class="core-badge" style="background:${d.badgeColor}20;color:${d.badgeColor};">${d.badge}</span>
+                </div>
+            </div>
+            <div class="power-meters">
+                ${meterHTML('Demand', d.demandLevel, d.color)}
+                ${meterHTML('Salary', d.salaryPotential, '#10b981')}
+                ${meterHTML('Growth', d.growthRate, '#0ea5e9')}
+                ${meterHTML('Scope', d.scope, '#a855f7')}
+                ${meterHTML('Difficulty', d.difficulty, '#f59e0b')}
+            </div>
+            <div class="skill-tree">
+                <h3><i class="ph-fill ph-tree-structure" style="color:${d.color};"></i> Skill Tree</h3>
+                <div class="skill-path">${skillHTML}</div>
+            </div>
+            <div style="margin-top:20px;position:relative;z-index:1;">
+                <h3 style="font-size:14px;color:#64748b;margin-bottom:8px;"><i class="ph-fill ph-buildings" style="color:${d.color};"></i> Industry Ecosystem</h3>
+                <div class="company-orbit">${compHTML}</div>
+            </div>
+        </div>
+
+        <div class="power-core-card">
+            <h3 style="margin-bottom:16px;font-size:18px;position:relative;z-index:1;"><i class="ph-fill ph-path" style="color:${d.color};"></i> Career Timeline Tunnel</h3>
+            <div class="timeline-tunnel">${tlHTML}</div>
+        </div>
+
+        <div class="sim-panel">
+            <h3 style="margin-bottom:4px;"><i class="ph-fill ph-play-circle" style="color:${d.color};"></i> What Happens If You Choose ${name}?</h3>
+            <div class="sim-steps">
+                <div class="sim-step"><i class="ph-fill ph-books" style="color:#a78bfa;"></i><h4>Study Phase</h4><p>${d.skills.slice(0,3).join(', ')}</p></div>
+                <div class="sim-step"><i class="ph-fill ph-briefcase" style="color:#0ea5e9;"></i><h4>Internships</h4><p>Industry projects & hackathons</p></div>
+                <div class="sim-step"><i class="ph-fill ph-rocket-launch" style="color:#10b981;"></i><h4>Placement</h4><p>${d.sim.salary}</p></div>
+                <div class="sim-step"><i class="ph-fill ph-globe-hemisphere-west" style="color:#f59e0b;"></i><h4>Applications</h4><p>${d.sim.apps}</p></div>
+                <div class="sim-step"><i class="ph-fill ph-heart" style="color:#ec4899;"></i><h4>Lifestyle</h4><p>${d.sim.lifestyle}</p></div>
+            </div>
+        </div>
+
+        <div class="ai-suggest">
+            <h3><i class="ph-fill ph-sparkle" style="color:#a78bfa;"></i> AI Career Insight</h3>
+            <p>${aiText}</p>
+        </div>
+    `;
+    view.classList.add('visible');
+}
+
+// Auto-select first domain
+document.querySelector('.domain-chip')?.click();
+</script>
+</body>
+</html>

@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en" data-planet="memorise">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Planet MemoRise — Memory Match Quest</title>
+    <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700;800&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link rel="stylesheet" href="games.css">
+    <style>
+        body { --p-color: #FBBF24; --p-glow: rgba(251,191,36,0.4); }
+
+        .memorise-container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 28px;
+        }
+
+        /* Status */
+        .memo-stats {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+            width: 100%;
+        }
+
+        /* Card Grid */
+        .card-grid {
+            display: grid;
+            gap: 14px;
+            width: 100%;
+            justify-content: center;
+        }
+
+        .card-grid.grid-4x4 { grid-template-columns: repeat(4, 1fr); }
+        .card-grid.grid-3x4 { grid-template-columns: repeat(4, 1fr); }
+
+        .memory-card {
+            aspect-ratio: 1;
+            perspective: 600px;
+            cursor: pointer;
+            border-radius: var(--radius-lg);
+            max-width: 160px;
+            width: 100%;
+            justify-self: center;
+        }
+
+        .card-inner {
+            width: 100%; height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: var(--radius-lg);
+        }
+
+        .memory-card.flipped .card-inner { transform: rotateY(180deg); }
+        .memory-card.matched .card-inner { transform: rotateY(180deg); }
+
+        .card-front, .card-back {
+            position: absolute;
+            inset: 0;
+            backface-visibility: hidden;
+            border-radius: var(--radius-lg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .card-front {
+            background: linear-gradient(135deg, #1E1B4B, #312E81);
+            border: 2px solid rgba(251,191,36,0.25);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.05);
+        }
+
+        .card-front:hover {
+            border-color: rgba(251,191,36,0.5);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.4), 0 0 20px rgba(251,191,36,0.15);
+        }
+
+        /* Front pattern */
+        .card-front::before {
+            content: '✦';
+            font-size: 32px;
+            color: rgba(251,191,36,0.4);
+        }
+
+        .card-back {
+            background: rgba(13, 21, 53, 0.95);
+            border: 2px solid;
+            transform: rotateY(180deg);
+            font-family: var(--font-game);
+            text-align: center;
+            padding: 12px;
+        }
+
+        .card-back.word-card {
+            border-color: rgba(251,191,36,0.5);
+            box-shadow: 0 0 20px rgba(251,191,36,0.1);
+        }
+
+        .card-back.image-card {
+            border-color: rgba(167,139,250,0.5);
+            box-shadow: 0 0 20px rgba(167,139,250,0.1);
+        }
+
+        .card-back .card-emoji { font-size: 36px; margin-bottom: 4px; }
+        .card-back .card-word { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+        .card-back .card-type { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); }
+
+        .memory-card.matched .card-back {
+            border-color: #34D399;
+            background: rgba(52,211,153,0.12);
+            box-shadow: 0 0 20px rgba(52,211,153,0.3);
+            animation: matched-glow 0.5s ease-out;
+        }
+
+        .memory-card.wrong-flash .card-inner {
+            animation: card-wrong 0.4s ease-out;
+        }
+
+        @keyframes matched-glow {
+            0% { transform: rotateY(180deg) scale(1.1); }
+            100% { transform: rotateY(180deg) scale(1); }
+        }
+
+        @keyframes card-wrong {
+            0%, 100% { transform: rotateY(180deg) rotate(0deg); }
+            25% { transform: rotateY(180deg) rotate(-3deg); }
+            75% { transform: rotateY(180deg) rotate(3deg); }
+        }
+
+        /* Timer */
+        .timer-display {
+            font-family: var(--font-game);
+            font-size: 32px;
+            font-weight: 900;
+            color: var(--xp-color);
+            text-shadow: 0 0 16px rgba(251,191,36,0.5);
+        }
+
+        @media (max-width: 600px) {
+            .memorise-container { padding: 16px; }
+            .card-grid { gap: 8px; }
+            .card-back .card-emoji { font-size: 24px; }
+            .card-back .card-word { font-size: 12px; }
+        }
+    </style>
+</head>
+<body data-planet="memorise">
+    <canvas id="star-canvas"></canvas>
+    <div class="nebula-bg" style="background:radial-gradient(ellipse 70% 60% at 25% 20%, rgba(146,64,14,0.2) 0%, transparent 60%), radial-gradient(ellipse 50% 70% at 75% 75%, rgba(251,191,36,0.08) 0%, transparent 60%), #03050F;"></div>
+
+    <header class="game-header">
+        <a href="../games.html" class="back-btn"><i class="ph ph-arrow-left"></i> Galaxy Hub</a>
+        <div style="font-family:var(--font-game);font-size:14px;letter-spacing:2px;color:#FCD34D;text-transform:uppercase;">Planet MemoRise</div>
+        <div class="header-stats">
+            <div class="xp-bar-wrap">
+                <span class="xp-label" id="xp-label">0 XP</span>
+                <div class="xp-bar"><div class="xp-bar-fill" id="xp-bar-fill" style="width:0%"></div></div>
+            </div>
+            <div class="streak-badge"><span class="streak-flame">🔥</span><span id="streak-count">0</span></div>
+        </div>
+    </header>
+
+    <main class="game-wrapper">
+        <div class="memorise-container">
+            <!-- Stats -->
+            <div class="memo-stats">
+                <div class="stat-chip">
+                    <div><div class="stat-label">Matches</div><div class="stat-value" id="matches-val">0</div></div>
+                </div>
+                <div class="stat-chip combo-chip">
+                    <div><div class="stat-label">Combo</div><div class="stat-value" id="combo-val">x1</div></div>
+                </div>
+                <div class="stat-chip">
+                    <div><div class="stat-label">Timer</div><div class="timer-display" id="timer-val">0:00</div></div>
+                </div>
+                <div class="stat-chip">
+                    <div><div class="stat-label">Score</div><div class="stat-value" id="score-val">0</div></div>
+                </div>
+            </div>
+
+            <!-- Level badge -->
+            <div style="font-family:var(--font-game);font-size:12px;color:#FCD34D;text-transform:uppercase;letter-spacing:2px;background:rgba(251,191,36,0.08);border:1px solid rgba(251,191,36,0.25);padding:8px 20px;border-radius:20px;" id="level-label">Level 1 — 4 Pairs</div>
+
+            <!-- Card Grid -->
+            <div class="card-grid grid-4x4" id="card-grid"></div>
+
+            <!-- Next Level Button -->
+            <button class="btn-space btn-primary-space" id="next-level-btn" onclick="nextLevel()" style="display:none;">Next Level <i class="ph ph-arrow-right"></i></button>
+        </div>
+    </main>
+
+    <div id="joony-container"></div>
+
+    <script src="xp-system.js"></script>
+    <script src="joony.js"></script>
+    <script>
+    const WORD_PAIRS = [
+        // Level 1 — 4 pairs (8 cards)
+        [
+            { word: 'star',    emoji: '⭐', type: 'space' },
+            { word: 'moon',    emoji: '🌙', type: 'space' },
+            { word: 'sun',     emoji: '☀️', type: 'space' },
+            { word: 'rocket',  emoji: '🚀', type: 'space' },
+        ],
+        // Level 2 — 6 pairs (12 cards)
+        [
+            { word: 'cat',     emoji: '🐱', type: 'animal' },
+            { word: 'dog',     emoji: '🐶', type: 'animal' },
+            { word: 'bird',    emoji: '🐦', type: 'animal' },
+            { word: 'fish',    emoji: '🐟', type: 'animal' },
+            { word: 'tree',    emoji: '🌳', type: 'nature' },
+            { word: 'flower',  emoji: '🌸', type: 'nature' },
+        ],
+        // Level 3 — 8 pairs (16 cards)
+        [
+            { word: 'planet',  emoji: '🪐', type: 'space' },
+            { word: 'comet',   emoji: '☄️', type: 'space' },
+            { word: 'alien',   emoji: '👾', type: 'space' },
+            { word: 'robot',   emoji: '🤖', type: 'tech' },
+            { word: 'crystal', emoji: '💎', type: 'gems' },
+            { word: 'castle',  emoji: '🏰', type: 'place' },
+            { word: 'dragon',  emoji: '🐉', type: 'fantasy' },
+            { word: 'wizard',  emoji: '🧙', type: 'fantasy' },
+        ],
+    ];
+
+    let state = {
+        level: 0,
+        flipped: [],
+        matched: [],
+        score: 0,
+        combo: 1,
+        matches: 0,
+        locked: false,
+        timerStart: null,
+        timerInterval: null,
+    };
+
+    function startTimer() {
+        state.timerStart = Date.now();
+        clearInterval(state.timerInterval);
+        state.timerInterval = setInterval(() => {
+            const elapsed = Math.floor((Date.now() - state.timerStart) / 1000);
+            const m = Math.floor(elapsed / 60);
+            const s = elapsed % 60;
+            document.getElementById('timer-val').textContent = `${m}:${s.toString().padStart(2,'0')}`;
+        }, 1000);
+    }
+
+    function buildGrid() {
+        const pairs = WORD_PAIRS[state.level];
+        const totalPairs = pairs.length;
+
+        // Create cards: each pair has a WORD card and an IMAGE card
+        let cards = [];
+        pairs.forEach((pair, pairIdx) => {
+            cards.push({ id: pairIdx, variant: 'word', content: pair.word, display: pair.word, emoji: pair.emoji });
+            cards.push({ id: pairIdx, variant: 'image', content: pair.word, display: pair.emoji, emoji: pair.emoji });
+        });
+
+        // Shuffle
+        cards = cards.sort(() => Math.random() - 0.5);
+
+        const grid = document.getElementById('card-grid');
+        grid.innerHTML = '';
+        grid.className = 'card-grid ' + (totalPairs <= 4 ? 'grid-4x4' : totalPairs <= 6 ? 'grid-3x4' : 'grid-4x4');
+
+        cards.forEach((card, i) => {
+            const el = document.createElement('div');
+            el.className = 'memory-card';
+            el.dataset.pairId = card.id;
+            el.dataset.variant = card.variant;
+            el.dataset.cardIdx = i;
+
+            el.innerHTML = `
+                <div class="card-inner">
+                    <div class="card-front"></div>
+                    <div class="card-back ${card.variant}-card">
+                        <div class="card-emoji">${card.emoji}</div>
+                        <div class="card-word">${card.variant === 'word' ? card.display : card.display}</div>
+                        <div class="card-type">${card.variant}</div>
+                    </div>
+                </div>
+            `;
+
+            el.addEventListener('click', () => flipCard(el));
+            grid.appendChild(el);
+        });
+
+        document.getElementById('next-level-btn').style.display = 'none';
+        state.flipped = [];
+        state.matched = [];
+        state.matches = 0;
+        state.combo = 1;
+        document.getElementById('level-label').textContent = `Level ${state.level + 1} — ${pairs.length} Pairs`;
+        updateUI();
+        startTimer();
+    }
+
+    function flipCard(el) {
+        if (state.locked) return;
+        if (el.classList.contains('flipped') || el.classList.contains('matched')) return;
+        if (state.flipped.length >= 2) return;
+
+        el.classList.add('flipped');
+        state.flipped.push(el);
+
+        if (state.flipped.length === 2) {
+            state.locked = true;
+            setTimeout(checkMatch, 700);
+        }
+    }
+
+    function checkMatch() {
+        const [a, b] = state.flipped;
+        const match = a.dataset.pairId === b.dataset.pairId && a.dataset.variant !== b.dataset.variant;
+
+        if (match) {
+            a.classList.add('matched');
+            b.classList.add('matched');
+            state.matched.push(a.dataset.pairId);
+            state.matches++;
+            state.score += 50 * state.combo;
+            state.combo = Math.min(state.combo + 1, 10);
+            XP_SYSTEM.addXP(15);
+            spawnParticles(
+                a.getBoundingClientRect().left + 40,
+                a.getBoundingClientRect().top + 40,
+                '#FCD34D'
+            );
+            JOONY.comboReact(state.combo);
+            screenFlash('correct');
+
+            const totalPairs = WORD_PAIRS[state.level].length;
+            if (state.matched.length === totalPairs) {
+                clearInterval(state.timerInterval);
+                XP_SYSTEM.addXP(50);
+                XP_SYSTEM.saveHighScore('memorise', state.score);
+                JOONY.celebrate();
+                setTimeout(() => {
+                    document.getElementById('next-level-btn').style.display = 'flex';
+                    JOONY.say('All matched! Ready for the next level?', 4000);
+                }, 600);
+            }
+        } else {
+            a.classList.add('wrong-flash');
+            b.classList.add('wrong-flash');
+            state.combo = 1;
+            screenFlash('wrong');
+            JOONY.react('wrong');
+            setTimeout(() => {
+                a.classList.remove('flipped', 'wrong-flash');
+                b.classList.remove('flipped', 'wrong-flash');
+            }, 900);
+        }
+
+        state.flipped = [];
+        state.locked = false;
+        updateUI();
+    }
+
+    function updateUI() {
+        document.getElementById('matches-val').textContent = state.matches;
+        document.getElementById('combo-val').textContent = 'x' + state.combo;
+        document.getElementById('score-val').textContent = state.score;
+    }
+
+    function nextLevel() {
+        state.level = (state.level + 1) % WORD_PAIRS.length;
+        buildGrid();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => buildGrid());
+    </script>
+</body>
+</html>

@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en" data-planet="echox">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Planet EchoX — Pronunciation Arena</title>
+    <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700;800&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link rel="stylesheet" href="games.css">
+    <style>
+        body { --p-color: #F472B6; --p-glow: rgba(244,114,182,0.4); }
+
+        .echox-container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 32px;
+        }
+
+        /* Word display */
+        .target-word-display {
+            text-align: center;
+            padding: 48px;
+            background: rgba(244,114,182,0.05);
+            border: 1px solid rgba(244,114,182,0.2);
+            border-radius: var(--radius-xl);
+            width: 100%;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .target-word-display::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(ellipse at center, rgba(244,114,182,0.05) 0%, transparent 70%);
+        }
+
+        .the-word {
+            font-family: var(--font-game);
+            font-size: clamp(40px, 8vw, 80px);
+            font-weight: 900;
+            color: #F9A8D4;
+            text-shadow: 0 0 30px rgba(244,114,182,0.5), 0 0 60px rgba(244,114,182,0.2);
+            letter-spacing: 0.1em;
+            margin-bottom: 16px;
+        }
+
+        .syllable-breakdown {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .syllable-block {
+            padding: 8px 16px;
+            background: rgba(244,114,182,0.1);
+            border: 1px solid rgba(244,114,182,0.3);
+            border-radius: var(--radius-sm);
+            font-family: var(--font-game);
+            font-size: 16px;
+            color: #F9A8D4;
+            transition: all 0.3s;
+        }
+
+        .syllable-block.active-syl {
+            background: rgba(244,114,182,0.3);
+            box-shadow: 0 0 12px rgba(244,114,182,0.5);
+        }
+
+        .phonetic {
+            font-size: 16px;
+            color: var(--text-secondary);
+            font-style: italic;
+        }
+
+        /* Microphone button */
+        .mic-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .mic-btn {
+            width: 120px; height: 120px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #BE185D, #9D174D);
+            border: none;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 48px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 8px 32px rgba(244,114,182,0.4);
+            position: relative;
+        }
+
+        .mic-btn.listening {
+            background: linear-gradient(135deg, #EC4899, #F472B6);
+            animation: mic-pulse 1s ease-in-out infinite;
+            box-shadow: 0 0 0 0 rgba(244,114,182,0.6);
+        }
+
+        @keyframes mic-pulse {
+            0%   { box-shadow: 0 0 0 0 rgba(244,114,182,0.6); }
+            70%  { box-shadow: 0 0 0 20px rgba(244,114,182,0); }
+            100% { box-shadow: 0 0 0 0 rgba(244,114,182,0); }
+        }
+
+        .mic-label {
+            font-family: var(--font-game);
+            font-size: 13px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        /* Sound wave visualizer */
+        .wave-visualizer {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            height: 60px;
+            width: 200px;
+        }
+
+        .wave-bar {
+            width: 6px;
+            background: linear-gradient(180deg, #F472B6, #BE185D);
+            border-radius: 3px;
+            animation: wave-idle 1.5s ease-in-out infinite;
+            height: 8px;
+        }
+
+        .wave-visualizer.active .wave-bar {
+            animation: wave-active 0.3s ease-in-out infinite;
+        }
+
+        @keyframes wave-idle {
+            0%, 100% { height: 8px; opacity: 0.4; }
+            50% { height: 16px; opacity: 0.8; }
+        }
+
+        @keyframes wave-active {
+            0%, 100% { height: 8px; }
+            50% { height: calc(8px + var(--h, 30px)); }
+        }
+
+        /* Score display */
+        .pronunciation-score {
+            text-align: center;
+            width: 100%;
+        }
+
+        .score-ring {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 120px; height: 120px;
+            border-radius: 50%;
+            border: 4px solid;
+            margin-bottom: 8px;
+            transition: all 0.5s;
+        }
+
+        .score-ring.great { border-color: #34D399; box-shadow: 0 0 20px rgba(52,211,153,0.4); }
+        .score-ring.good  { border-color: #FBBF24; box-shadow: 0 0 20px rgba(251,191,36,0.4); }
+        .score-ring.try   { border-color: #F87171; box-shadow: 0 0 20px rgba(248,113,113,0.4); }
+
+        .score-number { font-family: var(--font-game); font-size: 32px; font-weight: 900; }
+        .score-label  { font-size: 11px; color: var(--text-secondary); text-transform: uppercase; }
+
+        /* Result text */
+        .result-text {
+            font-family: var(--font-game);
+            font-size: 18px;
+            text-align: center;
+            min-height: 28px;
+        }
+
+        .result-great { color: #34D399; }
+        .result-good  { color: #FBBF24; }
+        .result-try   { color: #F87171; }
+
+        /* Stats row */
+        .echo-stats {
+            display: flex;
+            gap: 24px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        /* Word list */
+        .word-queue {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .queue-word {
+            font-family: var(--font-game);
+            font-size: 12px;
+            padding: 6px 14px;
+            border-radius: 20px;
+            background: rgba(255,255,255,0.04);
+            border: 1px solid var(--glass-border);
+            color: var(--text-muted);
+            transition: all 0.3s;
+        }
+
+        .queue-word.current-w { color: #F9A8D4; border-color: rgba(244,114,182,0.5); background: rgba(244,114,182,0.08); }
+        .queue-word.done-w { color: #34D399; border-color: rgba(52,211,153,0.4); text-decoration: line-through; }
+
+        @media (max-width: 600px) {
+            .echox-container { padding: 20px; }
+        }
+    </style>
+</head>
+<body data-planet="echox">
+    <canvas id="star-canvas"></canvas>
+    <div class="nebula-bg" style="background:radial-gradient(ellipse 70% 60% at 30% 20%, rgba(190,24,93,0.2) 0%, transparent 60%), radial-gradient(ellipse 50% 70% at 70% 80%, rgba(244,114,182,0.1) 0%, transparent 60%), #03050F;"></div>
+
+    <header class="game-header">
+        <a href="../games.html" class="back-btn"><i class="ph ph-arrow-left"></i> Galaxy Hub</a>
+        <div style="font-family:var(--font-game);font-size:14px;letter-spacing:2px;color:#F9A8D4;text-transform:uppercase;">Planet EchoX</div>
+        <div class="header-stats">
+            <div class="xp-bar-wrap">
+                <span class="xp-label" id="xp-label">0 XP</span>
+                <div class="xp-bar"><div class="xp-bar-fill" id="xp-bar-fill" style="width:0%"></div></div>
+            </div>
+            <div class="streak-badge"><span class="streak-flame">🔥</span><span id="streak-count">0</span></div>
+        </div>
+    </header>
+
+    <main class="game-wrapper">
+        <div class="echox-container">
+            <!-- Stats -->
+            <div class="echo-stats">
+                <div class="stat-chip">
+                    <div>
+                        <div class="stat-label">Score</div>
+                        <div class="stat-value" id="echo-score">0</div>
+                    </div>
+                </div>
+                <div class="stat-chip">
+                    <div>
+                        <div class="stat-label">Correct</div>
+                        <div class="stat-value" id="echo-correct">0</div>
+                    </div>
+                </div>
+                <div class="stat-chip">
+                    <div>
+                        <div class="stat-label">Round</div>
+                        <div class="stat-value" id="echo-round">1 / 10</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Word Queue -->
+            <div class="word-queue" id="word-queue"></div>
+
+            <!-- Target Word -->
+            <div class="target-word-display">
+                <div class="the-word" id="the-word">rocket</div>
+                <div class="syllable-breakdown" id="syllable-breakdown"></div>
+                <div class="phonetic" id="phonetic">/ ˈrɒk.ɪt /</div>
+            </div>
+
+            <!-- Wave Visualizer -->
+            <div class="wave-visualizer" id="wave-viz">
+                <div class="wave-bar" style="--h:20px; animation-delay:0s"></div>
+                <div class="wave-bar" style="--h:40px; animation-delay:0.1s"></div>
+                <div class="wave-bar" style="--h:50px; animation-delay:0.2s"></div>
+                <div class="wave-bar" style="--h:35px; animation-delay:0.15s"></div>
+                <div class="wave-bar" style="--h:60px; animation-delay:0.05s"></div>
+                <div class="wave-bar" style="--h:45px; animation-delay:0.25s"></div>
+                <div class="wave-bar" style="--h:30px; animation-delay:0.3s"></div>
+                <div class="wave-bar" style="--h:50px; animation-delay:0.1s"></div>
+                <div class="wave-bar" style="--h:40px; animation-delay:0.2s"></div>
+                <div class="wave-bar" style="--h:25px; animation-delay:0.05s"></div>
+            </div>
+
+            <!-- Microphone -->
+            <div class="mic-area">
+                <button class="mic-btn" id="mic-btn"><i class="ph ph-microphone"></i></button>
+                <div class="mic-label" id="mic-label">Tap to Speak</div>
+            </div>
+
+            <!-- Score display -->
+            <div class="pronunciation-score" id="score-section" style="display:none;">
+                <div class="score-ring" id="score-ring">
+                    <div class="score-number" id="score-number">—</div>
+                    <div class="score-label">Score</div>
+                </div>
+                <div class="result-text" id="result-text"></div>
+            </div>
+
+            <!-- Next / Hear again -->
+            <div style="display:flex;gap:16px;justify-content:center;flex-wrap:wrap;">
+                <button class="btn-space btn-ghost-space" onclick="hearWord()"><i class="ph ph-speaker-high"></i> Hear It</button>
+                <button class="btn-space btn-primary-space" id="next-word-btn" onclick="nextWord()">Next Word <i class="ph ph-arrow-right"></i></button>
+            </div>
+        </div>
+    </main>
+
+    <div id="joony-container"></div>
+
+    <script src="xp-system.js"></script>
+    <script src="joony.js"></script>
+    <script>
+    const WORDS = [
+        { word: 'rocket',    syllables: ['rock','et'],    phonetic: '/ ˈrɒk.ɪt /' },
+        { word: 'planet',    syllables: ['plan','et'],    phonetic: '/ ˈplæn.ɪt /' },
+        { word: 'galaxy',    syllables: ['gal','ax','y'], phonetic: '/ ˈɡæl.ək.si /' },
+        { word: 'explorer',  syllables: ['ex','plor','er'],phonetic: '/ ɪkˈsplɔːr.ər /' },
+        { word: 'adventure', syllables: ['ad','ven','ture'],phonetic: '/ ədˈven.tʃər /' },
+        { word: 'discover',  syllables: ['dis','cov','er'],phonetic: '/ dɪˈskʌv.ər /' },
+        { word: 'beautiful', syllables: ['beau','ti','ful'],phonetic: '/ ˈbjuː.tɪ.fəl /' },
+        { word: 'together',  syllables: ['to','geth','er'],phonetic: '/ təˈɡeð.ər /' },
+        { word: 'universe',  syllables: ['u','ni','verse'],phonetic: '/ ˈjuː.nɪ.vɜːrs /' },
+        { word: 'astronaut', syllables: ['as','tro','naut'],phonetic: '/ ˈæs.trə.nɔːt /' },
+    ];
+
+    let state = {
+        wordIndex: 0,
+        score: 0,
+        correct: 0,
+        isListening: false,
+        recognition: null,
+    };
+
+    function currentWord() { return WORDS[state.wordIndex]; }
+
+    function renderWord() {
+        const w = currentWord();
+        document.getElementById('the-word').textContent = w.word;
+        document.getElementById('phonetic').textContent = w.phonetic;
+        document.getElementById('echo-round').textContent = `${state.wordIndex + 1} / ${WORDS.length}`;
+
+        // Syllable blocks
+        const sb = document.getElementById('syllable-breakdown');
+        sb.innerHTML = w.syllables.map(s =>
+            `<div class="syllable-block">${s}</div>`
+        ).join('<span style="color:var(--text-muted);margin:0 4px;font-size:20px;">·</span>');
+
+        // Queue
+        const queue = document.getElementById('word-queue');
+        queue.innerHTML = WORDS.map((wd, i) => {
+            const cls = i < state.wordIndex ? 'done-w' : i === state.wordIndex ? 'current-w' : '';
+            return `<div class="queue-word ${cls}">${wd.word}</div>`;
+        }).join('');
+
+        document.getElementById('score-section').style.display = 'none';
+        document.getElementById('mic-label').textContent = 'Tap to Speak';
+    }
+
+    function hearWord() {
+        const u = new SpeechSynthesisUtterance(currentWord().word);
+        u.rate = 0.75; u.pitch = 1.0;
+        window.speechSynthesis.speak(u);
+    }
+
+    function nextWord() {
+        if (state.wordIndex < WORDS.length - 1) {
+            state.wordIndex++;
+            renderWord();
+        } else {
+            // End
+            XP_SYSTEM.saveHighScore('echox', state.score);
+            JOONY.celebrate();
+            JOONY.say(`Incredible! You scored ${state.score} points on Planet EchoX!`, 5000);
+            state.wordIndex = 0;
+            state.score = 0;
+            state.correct = 0;
+            updateUI();
+            setTimeout(() => renderWord(), 2000);
+        }
+    }
+
+    function updateUI() {
+        document.getElementById('echo-score').textContent = state.score;
+        document.getElementById('echo-correct').textContent = state.correct;
+    }
+
+    function scoreAnswer(heard, target) {
+        const h = heard.toLowerCase().trim().replace(/[^a-z]/g, '');
+        const t = target.toLowerCase().trim();
+        if (h === t) return 100;
+        let matches = 0;
+        const minLen = Math.min(h.length, t.length);
+        for (let i = 0; i < minLen; i++) if (h[i] === t[i]) matches++;
+        return Math.round((matches / t.length) * 100);
+    }
+
+    function showResult(score) {
+        const section = document.getElementById('score-section');
+        const ring = document.getElementById('score-ring');
+        const number = document.getElementById('score-number');
+        const text = document.getElementById('result-text');
+
+        section.style.display = 'block';
+        number.textContent = score + '%';
+
+        if (score >= 85) {
+            ring.className = 'score-ring great';
+            text.className = 'result-text result-great';
+            text.textContent = 'Excellent pronunciation!';
+            JOONY.celebrate();
+            screenFlash('correct');
+            state.correct++;
+            state.score += Math.round(score / 10) * 10;
+            XP_SYSTEM.addXP(20);
+        } else if (score >= 60) {
+            ring.className = 'score-ring good';
+            text.className = 'result-text result-good';
+            text.textContent = 'Good — try again for full marks!';
+            JOONY.say('Getting there! Try one more time.', 3000);
+            state.score += 5;
+        } else {
+            ring.className = 'score-ring try';
+            text.className = 'result-text result-try';
+            text.textContent = 'Keep practicing — you can do it!';
+            JOONY.react('wrong');
+        }
+
+        updateUI();
+    }
+
+    function startListening() {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) {
+            // Simulate for unsupported browsers
+            document.getElementById('mic-label').textContent = 'Simulating...';
+            setTimeout(() => {
+                const simScore = 70 + Math.floor(Math.random() * 31);
+                showResult(simScore);
+                document.getElementById('mic-label').textContent = 'Tap to Speak';
+                document.getElementById('mic-btn').classList.remove('listening');
+                document.getElementById('wave-viz').classList.remove('active');
+                state.isListening = false;
+            }, 2000);
+            return;
+        }
+
+        const recognition = new SpeechRecognition();
+        recognition.lang = 'en-US';
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 3;
+        state.recognition = recognition;
+
+        recognition.onresult = (evt) => {
+            const heard = evt.results[0][0].transcript;
+            const score = scoreAnswer(heard, currentWord().word);
+            showResult(score);
+        };
+
+        recognition.onerror = () => {
+            showResult(0);
+            JOONY.say("I couldn't hear that clearly. Try again!", 3000);
+        };
+
+        recognition.onend = () => {
+            state.isListening = false;
+            document.getElementById('mic-btn').classList.remove('listening');
+            document.getElementById('wave-viz').classList.remove('active');
+            document.getElementById('mic-label').textContent = 'Tap to Speak';
+        };
+
+        recognition.start();
+        state.isListening = true;
+        document.getElementById('mic-btn').classList.add('listening');
+        document.getElementById('wave-viz').classList.add('active');
+        document.getElementById('mic-label').textContent = 'Listening...';
+    }
+
+    document.getElementById('mic-btn').addEventListener('click', () => {
+        if (state.isListening) {
+            if (state.recognition) state.recognition.stop();
+            return;
+        }
+        startListening();
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+        renderWord();
+    });
+    </script>
+</body>
+</html>

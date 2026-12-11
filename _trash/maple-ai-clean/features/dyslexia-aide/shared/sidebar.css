@@ -1,0 +1,340 @@
+/* Shared DyslexiAide navigation. Keep this aligned with the Home sidebar. */
+.dyslexia-layout {
+  display: flex;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+.dyslexia-layout > .game-wrapper { flex: 1 1 auto; min-width: 0; }
+.dyslexia-layout > .page-shell,
+.dyslexia-layout > .shell {
+  flex: 1 1 0%;
+  width: auto;
+  max-width: 920px;
+  min-width: 0;
+  margin-right: auto;
+  margin-left: auto;
+}
+.dyslexia-layout.dyslexia-games-layout {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.dyslexia-games-layout > .dyslexia-sidebar { grid-column: 1; grid-row: 1 / span 2; }
+.dyslexia-games-layout > .game-header { grid-column: 2; grid-row: 1; min-width: 0; }
+.dyslexia-games-layout > .game-wrapper { grid-column: 2; grid-row: 2; min-width: 0; }
+body.progress-dashboard-layout > .min-h-screen { flex: 1 1 auto; min-width: 0; }
+body.progress-dashboard-layout > .min-h-screen > aside { display: none !important; }
+body.progress-dashboard-layout > .min-h-screen > main { margin-left: 0 !important; min-width: 0; }
+
+.dyslexia-layout > .dyslexia-sidebar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  flex: 0 0 260px;
+  flex-direction: column;
+  width: 260px;
+  height: 100vh;
+  min-height: 100vh;
+  overflow-y: auto;
+  padding: 24px 16px;
+  border-right: 1px solid rgba(0, 0, 0, 0.04);
+  background: #f0f3fa;
+  color: #1e293b;
+  font-family: Lexend, Poppins, sans-serif;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
+.dyslexia-sidebar::-webkit-scrollbar { width: 4px; }
+.dyslexia-sidebar::-webkit-scrollbar-thumb { border-radius: 999px; background: #cbd5e1; }
+
+.dyslexia-sidebar .logo-container {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 24px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.dyslexia-sidebar .logo-icon {
+  position: relative;
+  display: flex;
+  flex: 0 0 48px;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  color: #7c3aed;
+  font-size: 40px;
+}
+
+.dyslexia-sidebar .logo-icon .logo-brain {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  color: #fff;
+  font-size: 14px;
+  transform: translate(-50%, -50%);
+}
+
+.dyslexia-sidebar .logo-text { min-width: 0; }
+.dyslexia-sidebar .logo-text h2 {
+  margin: 0;
+  color: #7c3aed;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  line-height: 1.2;
+}
+.dyslexia-sidebar .logo-text p {
+  margin: 2px 0 0;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.dyslexia-sidebar .sidebar-nav {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  margin: 0 0 16px;
+  overflow: visible;
+}
+
+.dyslexia-sidebar .nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 8px 12px;
+  overflow: hidden;
+  border-radius: 12px;
+  color: #374151;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.dyslexia-sidebar .nav-item > i {
+  flex: 0 0 20px;
+  width: 20px;
+  color: #374151;
+  font-size: 19px;
+  text-align: center;
+}
+
+.dyslexia-sidebar .nav-item:hover {
+  background: rgba(124, 58, 237, 0.07);
+  color: #6d28d9;
+}
+.dyslexia-sidebar .nav-item:hover > i { color: #6d28d9; }
+
+.dyslexia-sidebar .nav-item.active {
+  background: #7c3aed;
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 0 8px 18px rgba(124, 58, 237, 0.22);
+}
+.dyslexia-sidebar .nav-item.active > i { color: #fff; }
+.dyslexia-sidebar .nav-item:focus-visible,
+.dyslexia-sidebar .btn-progress:focus-visible,
+.dyslexia-sidebar .login-prompt a:focus-visible {
+  outline: 3px solid rgba(124, 58, 237, 0.48);
+  outline-offset: 2px;
+}
+
+.dyslexia-sidebar .nav-item.adhd-link {
+  margin-top: 6px;
+  border: 1px solid rgba(88, 204, 118, 0.36);
+  background: linear-gradient(135deg, rgba(88, 204, 118, 0.12), rgba(184, 162, 255, 0.14));
+  color: #059669;
+  font-weight: 600;
+}
+.dyslexia-sidebar .nav-item.adhd-link > i { color: #059669; }
+.dyslexia-sidebar .nav-item.adhd-link:hover {
+  background: linear-gradient(135deg, rgba(88, 204, 118, 0.2), rgba(184, 162, 255, 0.2));
+}
+
+.dyslexia-sidebar .daily-goal {
+  flex: 0 0 auto;
+  margin: 0 0 8px;
+  padding: 12px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.01);
+  text-align: center;
+}
+.dyslexia-sidebar .goal-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  text-align: left;
+}
+.dyslexia-sidebar .star-icon {
+  flex: 0 0 auto;
+  padding: 6px;
+  border-radius: 50%;
+  background: #fef9c3;
+  font-size: 14px;
+}
+.dyslexia-sidebar .goal-header h4 { margin: 0; font-size: 14px; }
+.dyslexia-sidebar .goal-header p { margin: 0; color: #64748b; font-size: 12px; }
+.dyslexia-sidebar .progress-circle {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  margin: 0 auto 8px;
+}
+.dyslexia-sidebar .circular-chart { display: block; width: 100%; height: 100%; }
+.dyslexia-sidebar .circle-bg { fill: none; stroke: #eee; stroke-width: 3.8; }
+.dyslexia-sidebar .circle { fill: none; stroke: #7c3aed; stroke-width: 3.8; stroke-linecap: round; }
+.dyslexia-sidebar .percentage {
+  fill: #1e293b;
+  font-family: inherit;
+  font-size: 8px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+.dyslexia-sidebar .goal-text {
+  margin: 0 0 10px;
+  color: #1e293b;
+  font-size: 13px;
+  font-weight: 600;
+}
+.dyslexia-sidebar .btn-progress {
+  display: block;
+  width: 100%;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 20px;
+  background: #7c3aed;
+  box-shadow: 0 4px 10px rgba(124, 58, 237, 0.2);
+  color: #fff;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  text-decoration: none;
+}
+.dyslexia-sidebar .btn-progress:hover { background: #6d28d9; }
+.dyslexia-sidebar .login-prompt { margin-top: 8px; font-size: 10px; }
+.dyslexia-sidebar .login-prompt a { color: #7c3aed; font-weight: 500; }
+
+.dyslexia-sidebar .user-profile {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px;
+  padding: 6px 0;
+}
+.dyslexia-sidebar .avatar {
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #ede9fe;
+  object-fit: cover;
+}
+.dyslexia-sidebar .user-info { min-width: 0; }
+.dyslexia-sidebar .user-info h4 {
+  margin: 0;
+  overflow: hidden;
+  color: #1e293b;
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dyslexia-sidebar .user-info p {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  color: #64748b;
+  font-size: 11px;
+}
+.dyslexia-sidebar .user-info p i { color: #fbbf24; }
+.dyslexia-sidebar .motivation-quote {
+  flex: 0 0 auto;
+  position: relative;
+  overflow: hidden;
+  padding: 8px 8px 8px 12px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
+  color: #64748b;
+  font-size: 10px;
+  line-height: 1.5;
+}
+.dyslexia-sidebar .motivation-quote::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: #7c3aed;
+  content: "";
+}
+.dyslexia-sidebar .motivation-quote p { margin: 0; color: inherit; }
+.dyslexia-sidebar.is-dyslexia-mode { font-family: OpenDyslexic, "Comic Sans MS", sans-serif !important; letter-spacing: 0.05em; word-spacing: 0.1em; }
+
+.dyslexia-mobile-nav { display: none; }
+
+@media (max-width: 768px) {
+  .dyslexia-layout.dyslexia-games-layout {
+    display: block;
+  }
+  .dyslexia-layout > .dyslexia-sidebar { display: none; }
+  .dyslexia-layout > main { padding-bottom: 96px !important; }
+  body.progress-dashboard-layout > .min-h-screen > main { padding-bottom: 96px !important; }
+  .dyslexia-mobile-nav {
+    position: fixed;
+    z-index: 100;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    justify-content: space-around;
+    gap: 4px;
+    padding: 8px 12px max(8px, env(safe-area-inset-bottom));
+    border-top: 1px solid rgba(30, 41, 59, 0.07);
+    border-radius: 18px 18px 0 0;
+    background: rgba(255, 255, 255, 0.97);
+    box-shadow: 0 -8px 24px rgba(30, 41, 59, 0.08);
+    backdrop-filter: blur(12px);
+  }
+  .dyslexia-mobile-nav a {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-width: 0;
+    padding: 5px 2px;
+    border-radius: 10px;
+    color: #64748b;
+    font: 500 10px/1.2 Lexend, sans-serif;
+    text-decoration: none;
+  }
+  .dyslexia-mobile-nav a i { font-size: 20px; }
+  .dyslexia-mobile-nav a.active { background: #f3e8ff; color: #7c3aed; font-weight: 700; }
+  .dyslexia-mobile-nav a:focus-visible { outline: 3px solid rgba(124, 58, 237, 0.48); outline-offset: 1px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dyslexia-sidebar .nav-item,
+  .dyslexia-sidebar .btn-progress { transition: none !important; }
+}

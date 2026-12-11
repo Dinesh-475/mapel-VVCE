@@ -1,0 +1,33 @@
+{
+  "name": "maple",
+  "version": "1.0.0",
+  "description": "",
+  "main": "src/app/server.js",
+  "imports": {
+    "#core/*": "./src/core/*.js",
+    "#shared/*": "./src/shared/*.js",
+    "#features/*": "./src/features/*.js"
+  },
+  "scripts": {
+    "start": "node src/app/server.js",
+    "dev": "node src/app/server.js",
+    "build": "node scripts/build-check.js",
+    "test": "node --test",
+    "migrate": "node src/core/db/migrate.js",
+    "migrate:down": "node src/core/db/migrate.js down",
+    "migrate:status": "node src/core/db/migrate.js status",
+    "migrate:data": "node src/core/db/migrate-data.js",
+    "seed": "node src/core/db/seed.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "node-fetch": "^2.7.0",
+    "ws": "^8.20.0"
+  }
+}

@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DyslexiAide — Audio Learning</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=OpenDyslexic:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link rel="stylesheet" href="../../../style.css">
+    <link rel="stylesheet" href="audio-learning.css">
+<link rel="stylesheet" href="../shared/sidebar.css">
+</head>
+<body class="dyslexia-layout">
+
+    <aside class="dyslexia-sidebar" data-dyslexia-sidebar aria-label="DyslexiAide navigation"></aside>
+
+    <main class="main-content audio-learning-main">
+        <header class="top-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <a href="../home/" title="Go Back" style="width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: white; color: var(--text-secondary); box-shadow: var(--card-shadow); text-decoration: none;">
+                    <i class="ph-bold ph-arrow-left" style="font-size: 18px;"></i>
+                </a>
+                <div class="search-bar">
+                    <i class="ph ph-magnifying-glass"></i>
+                    <input type="search" placeholder="Search stories, subjects, quick revision…" autocomplete="off">
+                </div>
+            </div>
+            <div class="header-actions">
+                <a href="../../../index.html" class="btn-exit" style="text-decoration: none; display: flex; align-items: center; gap: 8px; background: #f1f5f9; color: #64748b; padding: 10px 20px; border-radius: 50px; font-weight: 700; font-size: 14px; transition: all 0.3s ease;">
+                    <i class="ph-bold ph-leaf"></i> Back to Maple
+                </a>
+                <button class="btn-dyslexia" id="dyslexia-toggle" type="button">
+                    <i class="ph ph-text-aa"></i> Dyslexia Mode
+                </button>
+                <button class="btn-icon" type="button" aria-label="Notifications">
+                    <i class="ph ph-bell"></i>
+                </button>
+            </div>
+        </header>
+
+        <div id="audio-skeleton" class="audio-skeleton" aria-hidden="true">
+            <div class="skeleton-block sk-card"></div>
+            <div class="skeleton-block sk-card"></div>
+            <div class="skeleton-block sk-card"></div>
+        </div>
+
+        <div data-audio-main-block>
+            <section class="audio-hero" aria-labelledby="audio-hero-title">
+                <span class="audio-deco-star s1" aria-hidden="true">✦</span>
+                <span class="audio-deco-star s2" aria-hidden="true">✧</span>
+                <span class="audio-deco-star s3" aria-hidden="true">★</span>
+                <span class="audio-deco-cloud c1" aria-hidden="true"></span>
+                <span class="audio-deco-cloud c2" aria-hidden="true"></span>
+
+                <div class="audio-hero-content">
+                    <h1 id="audio-hero-title">Audio Learning <span class="wave" aria-hidden="true">🎧</span></h1>
+                    <span class="audio-hero-badge"><i class="ph-fill ph-sparkle"></i> Listen-first learning</span>
+                    <p>A warm AI-powered space where you can learn through listening—stories, school chapters, quick revision, and Joony explaining your notes—without feeling overwhelmed.</p>
+                    <button class="btn-primary" type="button" onclick="document.getElementById('stories-track')?.scrollIntoView({behavior:'smooth'})">
+                        <i class="ph-fill ph-play-circle" style="font-size:20px;"></i> Start with Stories
+                    </button>
+                </div>
+
+                <div class="audio-hero-visual" aria-hidden="true">
+                    <div class="hero-scene">
+                        <div class="hero-planet"></div>
+                        <div class="hero-rocket">🚀</div>
+                        <div class="joony-float">
+                            <img src="https://api.dicebear.com/7.x/bottts/svg?seed=joony&backgroundColor=b6e0fe" width="72" height="72" alt="">
+                        </div>
+                    </div>
+                </div>
+                <div class="floating-note note-1" aria-hidden="true">🎵</div>
+                <div class="floating-note note-2" aria-hidden="true">✨</div>
+                <div class="floating-note note-3" aria-hidden="true">🌙</div>
+            </section>
+
+            <section class="continue-section" aria-labelledby="continue-title">
+                <div class="section-header">
+                    <h2 id="continue-title" class="section-title"><i class="ph-fill ph-headphones"></i> Continue Listening</h2>
+                    <a href="#" class="view-all">View All</a>
+                </div>
+                <div class="continue-grid">
+                    <div class="continue-card" data-continue-id="mars">
+                        <div class="continue-img img-orange"><i class="ph-fill ph-rocket"></i></div>
+                        <div class="continue-info">
+                            <h4>Joony &amp; the Red Planet</h4>
+                            <div class="progress-bar"><div class="progress-fill" style="width:45%;"></div></div>
+                            <div class="progress-labels"><span>Chapter 3 of 6</span><span>18 min left</span></div>
+                        </div>
+                        <button class="btn-play" type="button" aria-label="Play or pause"><i class="ph-fill ph-play"></i></button>
+                    </div>
+                    <div class="continue-card" data-continue-id="science">
+                        <div class="continue-img img-green"><i class="ph-fill ph-flask"></i></div>
+                        <div class="continue-info">
+                            <h4>Science: Light &amp; Shadow</h4>
+                            <div class="progress-bar"><div class="progress-fill" style="width:72%;"></div></div>
+                            <div class="progress-labels"><span>Chapter 2</span><span>4 min left</span></div>
+                        </div>
+                        <button class="btn-play" type="button" aria-label="Play or pause"><i class="ph-fill ph-pause"></i></button>
+                    </div>
+                    <div class="continue-card" data-continue-id="notes">
+                        <div class="continue-img img-purple"><i class="ph-fill ph-magic-wand"></i></div>
+                        <div class="continue-info">
+                            <h4>AI Explain: History notes</h4>
+                            <div class="progress-bar"><div class="progress-fill" style="width:20%;"></div></div>
+                            <div class="progress-labels"><span>Summary</span><span>Just started</span></div>
+                        </div>
+                        <button class="btn-play" type="button" aria-label="Play or pause"><i class="ph-fill ph-play"></i></button>
+                    </div>
+                </div>
+            </section>
+
+            <section aria-labelledby="rec-title">
+                <div class="section-header">
+                    <h2 id="rec-title" class="section-title"><i class="ph-fill ph-sparkle"></i> Recommended For You</h2>
+                </div>
+                <div class="audio-chip-row">
+                    <div class="audio-chip-card" data-narration-id="chip-cosmic" role="button" tabindex="0">
+                        <div class="chip-art" style="background:var(--card-blue-icon);"><i class="ph-fill ph-planet"></i></div>
+                        <div>
+                            <h4>Cosmic Vocabulary</h4>
+                            <p>Space words · 12 min · with Joony</p>
+                        </div>
+                    </div>
+                    <div class="audio-chip-card" data-narration-id="chip-confidence" role="button" tabindex="0">
+                        <div class="chip-art" style="background:var(--card-pink-icon);"><i class="ph-fill ph-heart"></i></div>
+                        <div>
+                            <h4>Confidence Mini-Stories</h4>
+                            <p>Social skills · 8 min</p>
+                        </div>
+                    </div>
+                    <div class="audio-chip-card" data-narration-id="chip-winddown" role="button" tabindex="0">
+                        <div class="chip-art" style="background:var(--card-yellow-icon);"><i class="ph-fill ph-moon-stars"></i></div>
+                        <div>
+                            <h4>Wind-Down Listen</h4>
+                            <p>Calm narration · 6 min</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="stories-carousel-section" aria-labelledby="stories-carousel-title">
+                <div class="section-header">
+                    <h2 id="stories-carousel-title" class="section-title"><i class="ph-fill ph-books"></i> Audio Stories</h2>
+                    <a href="#" class="view-all">Full library</a>
+                </div>
+                <div class="carousel-shell">
+                    <button type="button" class="carousel-nav prev" data-carousel-prev aria-label="Previous stories"><i class="ph ph-caret-left"></i></button>
+                    <button type="button" class="carousel-nav next" data-carousel-next aria-label="Next stories"><i class="ph ph-caret-right"></i></button>
+                    <div id="stories-track" class="stories-track">
+                        <article class="story-carousel-card" data-narration-id="starship">
+                            <div class="story-thumb" style="background:linear-gradient(160deg,#E0E7FF,#C7D2FE);">
+                                <div class="story-thumb-bg thumb-stars" aria-hidden="true">
+                                    <span>✦</span><span>✧</span><span>★</span>
+                                </div>
+                                <div class="thumb-emoji-scene" aria-hidden="true">🛸</div>
+                                <div class="joony-story-badge">
+                                    <img src="https://api.dicebear.com/7.x/bottts/svg?seed=joony&backgroundColor=d8b4fe" alt=""> Joony joins you
+                                </div>
+                            </div>
+                            <div class="story-carousel-body">
+                                <h3>Starship Sleepover</h3>
+                                <p>Chapter adventure in orbit—listening, focus, and brave little choices. Calm narration.</p>
+                                <div class="chapter-dots" aria-hidden="true">
+                                    <span class="chapter-dot done"></span><span class="chapter-dot done"></span><span class="chapter-dot current"></span><span class="chapter-dot"></span><span class="chapter-dot"></span>
+                                </div>
+                                <div class="story-carousel-meta"><span><i class="ph-fill ph-clock"></i> 28 min · 5 chapters</span><span class="play-btn-circle" style="background:var(--card-blue-icon);"><i class="ph-fill ph-play"></i></span></div>
+                            </div>
+                        </article>
+                        <article class="story-carousel-card" data-narration-id="meteor">
+                            <div class="story-thumb" style="background:linear-gradient(160deg,#FEF9C3,#FDE68A);">
+                                <div class="story-thumb-bg thumb-stars" aria-hidden="true"><span>✦</span><span>✧</span><span>★</span></div>
+                                <div class="thumb-emoji-scene" aria-hidden="true">🌠</div>
+                                <div class="joony-story-badge"><img src="https://api.dicebear.com/7.x/bottts/svg?seed=joony2&backgroundColor=fde68a" alt=""> With Joony</div>
+                            </div>
+                            <div class="story-carousel-body">
+                                <h3>Meteor Chase</h3>
+                                <p>Fast friends and teamwork in the asteroid belt. Builds vocabulary and listening stamina.</p>
+                                <div class="chapter-dots" aria-hidden="true">
+                                    <span class="chapter-dot done"></span><span class="chapter-dot"></span><span class="chapter-dot"></span><span class="chapter-dot"></span>
+                                </div>
+                                <div class="story-carousel-meta"><span><i class="ph-fill ph-clock"></i> 22 min · 4 chapters</span><span class="play-btn-circle" style="background:var(--card-yellow-icon);"><i class="ph-fill ph-play"></i></span></div>
+                            </div>
+                        </article>
+                        <article class="story-carousel-card" data-narration-id="ring">
+                            <div class="story-thumb" style="background:linear-gradient(160deg,#DCFCE7,#BBF7D0);">
+                                <div class="story-thumb-bg thumb-stars" aria-hidden="true"><span>✦</span><span>✧</span><span>★</span></div>
+                                <div class="thumb-emoji-scene" aria-hidden="true">🪐</div>
+                                <div class="joony-story-badge"><img src="https://api.dicebear.com/7.x/bottts/svg?seed=joony3&backgroundColor=bbf7d0" alt=""> Joony narrates</div>
+                            </div>
+                            <div class="story-carousel-body">
+                                <h3>The Ring Planet Mystery</h3>
+                                <p>Science-minded story: patterns, clues, and clear dialogue—great for comprehension.</p>
+                                <div class="chapter-dots" aria-hidden="true"><span class="chapter-dot"></span><span class="chapter-dot"></span><span class="chapter-dot"></span></div>
+                                <div class="story-carousel-meta"><span><i class="ph-fill ph-clock"></i> 35 min · 6 chapters</span><span class="play-btn-circle" style="background:var(--card-green-icon);"><i class="ph-fill ph-play"></i></span></div>
+                            </div>
+                        </article>
+                        <article class="story-carousel-card" data-narration-id="launch">
+                            <div class="story-thumb" style="background:linear-gradient(160deg,#F3E8FF,#E9D5FF);">
+                                <div class="story-thumb-bg thumb-stars" aria-hidden="true"><span>✦</span><span>✧</span><span>★</span></div>
+                                <div class="thumb-emoji-scene" aria-hidden="true">🚀</div>
+                                <div class="joony-story-badge"><img src="https://api.dicebear.com/7.x/bottts/svg?seed=joony4&backgroundColor=e9d5ff" alt=""> Joony &amp; you</div>
+                            </div>
+                            <div class="story-carousel-body">
+                                <h3>Launch Pad Dreams</h3>
+                                <p>First day at space camp—relatable feelings, gentle humor, dyslexia-friendly pacing.</p>
+                                <div class="chapter-dots" aria-hidden="true"><span class="chapter-dot done"></span><span class="chapter-dot"></span><span class="chapter-dot"></span><span class="chapter-dot"></span></div>
+                                <div class="story-carousel-meta"><span><i class="ph-fill ph-clock"></i> 19 min</span><span class="play-btn-circle" style="background:var(--card-purple-icon);"><i class="ph-fill ph-play"></i></span></div>
+                            </div>
+                        </article>
+                    </div>
+                    <div class="carousel-progress" role="tablist" aria-label="Story carousel position">
+                        <span class="active" data-carousel-dot></span><span data-carousel-dot></span><span data-carousel-dot></span><span data-carousel-dot></span>
+                    </div>
+                </div>
+            </section>
+
+            <section aria-labelledby="popular-title">
+                <div class="section-header">
+                    <h2 id="popular-title" class="section-title"><i class="ph-fill ph-fire"></i> Popular Stories</h2>
+                    <a href="#" class="view-all">Browse</a>
+                </div>
+                <div class="story-grid">
+                    <article class="story-card" data-narration-id="boy-stars">
+                        <div class="story-img-container" style="background-color:var(--card-blue-bg);">
+                            <span class="mini-float" aria-hidden="true">⭐</span><span class="mini-float" aria-hidden="true">🌙</span>
+                            <span aria-hidden="true">🚀</span>
+                        </div>
+                        <h3>The Boy Who Touched the Stars</h3>
+                        <p>Space adventure with Joony—courage, curiosity, and calm narration for focus.</p>
+                        <div class="story-meta"><span><i class="ph-fill ph-clock"></i> 24 min</span><div class="play-btn-circle" style="background:var(--card-blue-icon);"><i class="ph-fill ph-play"></i></div></div>
+                    </article>
+                    <article class="story-card" data-narration-id="joony-comet">
+                        <div class="story-img-container" style="background-color:var(--card-purple-bg);">
+                            <span class="mini-float" aria-hidden="true">✨</span><span class="mini-float" aria-hidden="true">☁️</span>
+                            <span aria-hidden="true">🛰️</span>
+                        </div>
+                        <h3>Joony’s Quiet Comet</h3>
+                        <p>A cozy chapter tale: friendship and problem-solving above the clouds.</p>
+                        <div class="story-meta"><span><i class="ph-fill ph-clock"></i> 18 min</span><div class="play-btn-circle" style="background:var(--card-purple-icon);"><i class="ph-fill ph-play"></i></div></div>
+                    </article>
+                    <article class="story-card" data-narration-id="safari">
+                        <div class="story-img-container" style="background-color:var(--card-yellow-bg);">
+                            <span class="mini-float" aria-hidden="true">🌟</span><span class="mini-float" aria-hidden="true">☄️</span>
+                            <span aria-hidden="true">🦁</span>
+                        </div>
+                        <h3>Safari Stars</h3>
+                        <p>Earth and sky—animals, constellations, and gentle vocabulary boosts.</p>
+                        <div class="story-meta"><span><i class="ph-fill ph-clock"></i> 32 min</span><div class="play-btn-circle" style="background:var(--card-yellow-icon);"><i class="ph-fill ph-play"></i></div></div>
+                    </article>
+                </div>
+            </section>
+
+            <section aria-labelledby="school-title">
+                <div class="section-header">
+                    <h2 id="school-title" class="section-title"><i class="ph-fill ph-graduation-cap"></i> School Audio Chapters</h2>
+                    <a href="#" class="view-all">All subjects</a>
+                </div>
+                <div class="school-grid">
+                    <article class="school-chapter-card" data-school-card="bio" data-duration-sec="360">
+                        <div class="school-icon-wrap" style="background:var(--card-green-icon);"><i class="ph-fill ph-leaf"></i></div>
+                        <div class="school-body">
+                            <h3>Science — Photosynthesis</h3>
+                            <p>Easy-language narration. Your place is saved automatically.</p>
+                            <div class="school-chapters">
+                                <button type="button" class="school-chapter-pill">Ch 1 · Idea</button>
+                                <button type="button" class="school-chapter-pill">Ch 2 · Steps</button>
+                                <button type="button" class="school-chapter-pill">Ch 3 · Quiz voice</button>
+                            </div>
+                            <div class="key-points">
+                                <span class="key-point">Sunlight + water</span>
+                                <span class="key-point">Chlorophyll</span>
+                                <span class="key-point">Sugar + oxygen</span>
+                            </div>
+                            <div class="waveform is-paused" aria-hidden="true">
+                                <span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span>
+                                <span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span>
+                            </div>
+                        </div>
+                        <div class="school-player-col">
+                            <div class="school-controls">
+                                <button type="button" class="school-play" data-school-play aria-label="Play or pause"><i class="ph-fill ph-play"></i></button>
+                                <div class="speed-select">
+                                    <button type="button" data-speed="0.75">0.75×</button>
+                                    <button type="button" data-speed="1" class="is-on">1×</button>
+                                    <button type="button" data-speed="1.25">1.25×</button>
+                                </div>
+                            </div>
+                            <div class="school-scrub"><input type="range" data-scrub min="0" max="100" value="0" aria-label="Playback position"></div>
+                            <p class="school-time" data-time>0:00 / 6:00</p>
+                        </div>
+                    </article>
+
+                    <article class="school-chapter-card" data-school-card="hist" data-duration-sec="420">
+                        <div class="school-icon-wrap" style="background:var(--card-orange-icon);"><i class="ph-fill ph-bank"></i></div>
+                        <div class="school-body">
+                            <h3>History — Ancient Egypt</h3>
+                            <p>Story-based lesson: rivers, rulers, and everyday life—without dense text.</p>
+                            <div class="school-chapters">
+                                <button type="button" class="school-chapter-pill">Ch 1 · Nile</button>
+                                <button type="button" class="school-chapter-pill">Ch 2 · Pharaohs</button>
+                                <button type="button" class="school-chapter-pill">Ch 3 · Pyramids</button>
+                            </div>
+                            <div class="key-points">
+                                <span class="key-point">Nile floods</span>
+                                <span class="key-point">Writing &amp; trade</span>
+                                <span class="key-point">Tombs &amp; beliefs</span>
+                            </div>
+                            <div class="waveform is-paused" aria-hidden="true">
+                                <span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span>
+                                <span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span>
+                            </div>
+                        </div>
+                        <div class="school-player-col">
+                            <div class="school-controls">
+                                <button type="button" class="school-play" data-school-play aria-label="Play or pause"><i class="ph-fill ph-play"></i></button>
+                                <div class="speed-select">
+                                    <button type="button" data-speed="0.75">0.75×</button>
+                                    <button type="button" data-speed="1" class="is-on">1×</button>
+                                    <button type="button" data-speed="1.25">1.25×</button>
+                                </div>
+                            </div>
+                            <div class="school-scrub"><input type="range" data-scrub min="0" max="100" value="0" aria-label="Playback position"></div>
+                            <p class="school-time" data-time>0:00 / 7:00</p>
+                        </div>
+                    </article>
+
+                    <article class="school-chapter-card" data-school-card="code" data-duration-sec="300">
+                        <div class="school-icon-wrap" style="background:var(--card-blue-icon);"><i class="ph-fill ph-code"></i></div>
+                        <div class="school-body">
+                            <h3>Coding basics — What is an algorithm?</h3>
+                            <p>Short steps, plain words, and relatable examples.</p>
+                            <div class="school-chapters">
+                                <button type="button" class="school-chapter-pill">Ch 1 · Steps</button>
+                                <button type="button" class="school-chapter-pill">Ch 2 · Loops idea</button>
+                            </div>
+                            <div class="key-points">
+                                <span class="key-point">Clear instructions</span>
+                                <span class="key-point">Order matters</span>
+                                <span class="key-point">Try &amp; fix</span>
+                            </div>
+                            <div class="waveform is-paused" aria-hidden="true">
+                                <span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span>
+                                <span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span>
+                            </div>
+                        </div>
+                        <div class="school-player-col">
+                            <div class="school-controls">
+                                <button type="button" class="school-play" data-school-play aria-label="Play or pause"><i class="ph-fill ph-play"></i></button>
+                                <div class="speed-select">
+                                    <button type="button" data-speed="0.75">0.75×</button>
+                                    <button type="button" data-speed="1" class="is-on">1×</button>
+                                    <button type="button" data-speed="1.25">1.25×</button>
+                                </div>
+                            </div>
+                            <div class="school-scrub"><input type="range" data-scrub min="0" max="100" value="0" aria-label="Playback position"></div>
+                            <p class="school-time" data-time>0:00 / 5:00</p>
+                        </div>
+                    </article>
+                </div>
+            </section>
+
+            <section aria-labelledby="revision-title">
+                <div class="section-header">
+                    <h2 id="revision-title" class="section-title"><i class="ph-fill ph-lightning"></i> Quick Revision</h2>
+                </div>
+                <div class="revision-categories">
+                    <p class="revision-cat-label"><i class="ph-fill ph-math-operations"></i> Math &amp; formulas</p>
+                    <div class="revision-row">
+                        <div class="revision-audio-card" data-narration-id="rev-area" role="button" tabindex="0">
+                            <div class="rev-glow-play" style="background:var(--card-pink-icon);"><i class="ph-fill ph-play"></i></div>
+                            <div class="rev-info">
+                                <h4>Area formulas</h4>
+                                <p>1 min recap</p>
+                                <div class="mini-waveform" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+                            </div>
+                        </div>
+                        <div class="revision-audio-card" data-narration-id="rev-fractions" role="button" tabindex="0">
+                            <div class="rev-glow-play" style="background:var(--card-blue-icon);"><i class="ph-fill ph-play"></i></div>
+                            <div class="rev-info">
+                                <h4>Fractions in one minute</h4>
+                                <p>1 min recap</p>
+                                <div class="mini-waveform" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="revision-cat-label"><i class="ph-fill ph-atom"></i> Science &amp; exams</p>
+                    <div class="revision-row">
+                        <div class="revision-audio-card" data-narration-id="rev-water" role="button" tabindex="0">
+                            <div class="rev-glow-play" style="background:var(--card-green-icon);"><i class="ph-fill ph-play"></i></div>
+                            <div class="rev-info">
+                                <h4>Water cycle sprint</h4>
+                                <p>Science · 1 min</p>
+                                <div class="mini-waveform" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+                            </div>
+                        </div>
+                        <div class="revision-audio-card" data-narration-id="rev-exam" role="button" tabindex="0">
+                            <div class="rev-glow-play" style="background:var(--card-purple-icon);"><i class="ph-fill ph-play"></i></div>
+                            <div class="rev-info">
+                                <h4>Exam mindset reset</h4>
+                                <p>Exam prep · 1 min</p>
+                                <div class="mini-waveform" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section aria-labelledby="recent-title">
+                <div class="section-header">
+                    <h2 id="recent-title" class="section-title"><i class="ph-fill ph-clock-counter-clockwise"></i> Recently Played</h2>
+                </div>
+                <div class="audio-chip-row">
+                    <div class="audio-chip-card" data-narration-id="recent-grammar" role="button" tabindex="0">
+                        <div class="chip-art" style="background:var(--card-orange-icon);"><i class="ph-fill ph-book-open"></i></div>
+                        <div><h4>Grammar: tenses</h4><p>Quick revision · Yesterday</p></div>
+                    </div>
+                    <div class="audio-chip-card" data-narration-id="recent-starship" role="button" tabindex="0">
+                        <div class="chip-art" style="background:var(--card-blue-icon);"><i class="ph-fill ph-planet"></i></div>
+                        <div><h4>Starship Sleepover</h4><p>Ch 2 · Today</p></div>
+                    </div>
+                    <div class="audio-chip-card" data-narration-id="recent-bio" role="button" tabindex="0">
+                        <div class="chip-art" style="background:var(--card-green-icon);"><i class="ph-fill ph-flask"></i></div>
+                        <div><h4>Photosynthesis Ch 1</h4><p>School audio</p></div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="ai-explain-section" aria-labelledby="ai-title">
+                <div class="ai-explain-content">
+                    <h2 id="ai-title"><i class="ph-fill ph-magic-wand" style="color:var(--card-purple-icon);"></i> AI Explain Audio</h2>
+                    <p>Upload notes, a photo of a textbook page, or a PDF. Joony turns it into a simple spoken explanation—no heavy reading required.</p>
+                    <div style="display:flex;flex-wrap:wrap;gap:10px;">
+                        <span style="background:rgba(255,255,255,0.95);padding:8px 14px;border-radius:999px;font-size:12px;font-weight:600;color:var(--card-purple-icon);box-shadow:var(--card-shadow);">Images</span>
+                        <span style="background:rgba(255,255,255,0.95);padding:8px 14px;border-radius:999px;font-size:12px;font-weight:600;color:var(--card-purple-icon);box-shadow:var(--card-shadow);">PDFs</span>
+                        <span style="background:rgba(255,255,255,0.95);padding:8px 14px;border-radius:999px;font-size:12px;font-weight:600;color:var(--card-purple-icon);box-shadow:var(--card-shadow);">Typed notes</span>
+                    </div>
+                    <div class="joony-ai-row">
+                        <img src="https://api.dicebear.com/7.x/bottts/svg?seed=joony&backgroundColor=c4b5fd" width="56" height="56" alt="Joony character">
+                        <p>When processing finishes, tap <strong>Listen with Joony</strong> for a calm demo summary (your browser’s voice).</p>
+                    </div>
+                </div>
+                <div class="ai-upload-column">
+                    <input type="file" id="ai-file-input" accept="image/*,.pdf,application/pdf" hidden>
+                    <div id="ai-upload-area" class="upload-area" role="button" tabindex="0" aria-label="Upload notes or PDF">
+                        <i class="ph-fill ph-cloud-arrow-up upload-icon" aria-hidden="true"></i>
+                        <i class="ph ph-spinner upload-spinner" aria-hidden="true"></i>
+                        <h4>Drop files here</h4>
+                        <p>Or click to browse · PNG, JPG, or PDF</p>
+                    </div>
+                    <div id="ai-state-panel" class="ai-state-panel">
+                        <p id="ai-state-title" style="font-weight:700;color:var(--text-primary);margin:0 0 6px;"></p>
+                        <p id="ai-state-sub" style="font-size:13px;color:var(--text-secondary);margin:0;"></p>
+                        <div class="ai-progress-track"><div id="ai-progress-fill" class="ai-progress-fill"></div></div>
+                        <div class="ai-result-actions">
+                            <button type="button" id="ai-listen-btn" class="btn-primary" style="display:none;">Listen with Joony</button>
+                            <button type="button" id="ai-reset-btn" class="btn-secondary" style="display:none;">Upload another</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <nav class="bottom-nav">
+        <a href="../home/" class="nav-item"><i class="ph ph-house"></i><span>Home</span></a>
+        <a href="../audio-learning/" class="nav-item active"><i class="ph-fill ph-headphones"></i><span>Audio</span></a>
+        <a href="../games/" class="nav-item"><i class="ph ph-game-controller"></i><span>Games</span></a>
+        <a href="#" class="nav-item"><i class="ph ph-user"></i><span>Profile</span></a>
+    </nav>
+
+    <script src="../../../script.js"></script>
+    <script src="audio-learning.js"></script>
+<script defer src="../shared/sidebar.js"></script>
+</body>
+</html>

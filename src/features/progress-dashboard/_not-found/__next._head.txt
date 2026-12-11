@@ -1,0 +1,6 @@
+1:"$Sreact.fragment"
+2:I[26084,["/progress-dashboard/_next/static/chunks/0k35_n_286jah.js","/progress-dashboard/_next/static/chunks/0m81fh1dv.tds.js"],"ViewportBoundary"]
+3:I[26084,["/progress-dashboard/_next/static/chunks/0k35_n_286jah.js","/progress-dashboard/_next/static/chunks/0m81fh1dv.tds.js"],"MetadataBoundary"]
+4:"$Sreact.suspense"
+5:I[65045,["/progress-dashboard/_next/static/chunks/0k35_n_286jah.js","/progress-dashboard/_next/static/chunks/0m81fh1dv.tds.js"],"IconMark"]
+0:{"rsc":["$","$1","h",{"children":[["$","meta",null,{"name":"robots","content":"noindex"}],["$","$L2",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","div",null,{"hidden":true,"children":["$","$L3",null,{"children":["$","$4",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Progress & Insights - DyslexiAide"}],["$","meta","1",{"name":"description","content":"Track your learning journey with AI-powered insights."}],["$","link","2",{"rel":"icon","href":"/progress-dashboard/favicon.ico?favicon.0x3dzn~oxb6tn.ico","sizes":"256x256","type":"image/x-icon"}],["$","$L5","3",{}]]}]}]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"wCbq1nW05Q7gEl_SDguxe"}

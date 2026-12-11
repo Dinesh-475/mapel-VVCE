@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en" data-planet="lexa">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Planet Lexa — Letter Confusion Challenge</title>
+    <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700;800&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link rel="stylesheet" href="games.css">
+    <style>
+        body { --p-color: #8B5CF6; --p-glow: rgba(139,92,246,0.4); }
+
+        .game-area {
+            position: relative;
+            width: 100%;
+            height: calc(100vh - 130px);
+            overflow: hidden;
+            cursor: default;
+        }
+
+        #game-canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+        }
+
+        /* Target display */
+        .target-display {
+            position: absolute;
+            top: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            background: rgba(13,21,53,0.8);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(139,92,246,0.4);
+            border-radius: 50px;
+            padding: 16px 36px;
+            z-index: 20;
+            box-shadow: 0 0 30px rgba(139,92,246,0.2);
+        }
+
+        .target-label {
+            font-family: var(--font-game);
+            font-size: 13px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .target-letter {
+            font-family: var(--font-game);
+            font-size: 48px;
+            font-weight: 900;
+            color: #A78BFA;
+            text-shadow: 0 0 20px rgba(167,139,250,0.8);
+            line-height: 1;
+            animation: target-pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes target-pulse {
+            0%, 100% { text-shadow: 0 0 20px rgba(167,139,250,0.6); }
+            50% { text-shadow: 0 0 40px rgba(167,139,250,1), 0 0 60px rgba(167,139,250,0.4); }
+        }
+
+        /* Status bar */
+        .lexa-status {
+            position: absolute;
+            bottom: 0;
+            left: 0; right: 0;
+            background: rgba(3,5,15,0.9);
+            backdrop-filter: blur(16px);
+            border-top: 1px solid rgba(139,92,246,0.2);
+            padding: 16px 40px;
+            display: flex;
+            align-items: center;
+            justify-content: space-around;
+            gap: 20px;
+            z-index: 20;
+        }
+
+        .lives-display {
+            display: flex;
+            gap: 8px;
+        }
+
+        .life { font-size: 22px; transition: transform 0.3s; }
+        .life.lost { filter: grayscale(1); opacity: 0.3; transform: scale(0.8); }
+
+        /* Combo display */
+        .combo-display {
+            font-family: var(--font-game);
+            font-size: 28px;
+            font-weight: 900;
+            color: var(--xp-color);
+            text-shadow: 0 0 20px rgba(251,191,36,0.6);
+            min-width: 120px;
+            text-align: center;
+            transition: transform 0.1s;
+        }
+
+        .combo-display.pop {
+            animation: combo-pop 0.3s ease-out;
+        }
+
+        @keyframes combo-pop {
+            0% { transform: scale(1.4); }
+            100% { transform: scale(1); }
+        }
+
+        /* Score */
+        .score-display {
+            font-family: var(--font-game);
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        /* Speed indicator */
+        .speed-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .speed-label {
+            font-family: var(--font-game);
+            font-size: 11px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .speed-dots {
+            display: flex;
+            gap: 4px;
+        }
+
+        .speed-dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.2);
+            transition: background 0.3s;
+        }
+
+        .speed-dot.active { background: #8B5CF6; box-shadow: 0 0 6px rgba(139,92,246,0.8); }
+    </style>
+</head>
+<body data-planet="lexa">
+    <canvas id="star-canvas"></canvas>
+    <div class="nebula-bg" style="background:radial-gradient(ellipse 70% 60% at 30% 20%, rgba(107,33,168,0.25) 0%, transparent 60%), radial-gradient(ellipse 50% 70% at 70% 80%, rgba(79,70,229,0.15) 0%, transparent 60%), #03050F;"></div>
+
+    <header class="game-header">
+        <a href="../games.html" class="back-btn"><i class="ph ph-arrow-left"></i> Galaxy Hub</a>
+        <div style="font-family:var(--font-game);font-size:14px;letter-spacing:2px;color:#A78BFA;text-transform:uppercase;">Planet Lexa</div>
+        <div class="header-stats">
+            <div class="xp-bar-wrap">
+                <span class="xp-label" id="xp-label">0 XP</span>
+                <div class="xp-bar"><div class="xp-bar-fill" id="xp-bar-fill" style="width:0%"></div></div>
+            </div>
+            <div class="streak-badge"><span class="streak-flame">🔥</span><span id="streak-count">0</span></div>
+        </div>
+    </header>
+
+    <div class="game-area">
+        <canvas id="game-canvas"></canvas>
+
+        <!-- Target Letter -->
+        <div class="target-display">
+            <span class="target-label">Catch the letter:</span>
+            <span class="target-letter" id="target-letter">b</span>
+        </div>
+
+        <!-- Status Bar -->
+        <div class="lexa-status">
+            <div class="lives-display" id="lives-display">
+                <span class="life">❤️</span>
+                <span class="life">❤️</span>
+                <span class="life">❤️</span>
+            </div>
+            <div>
+                <div style="font-family:var(--font-game);font-size:10px;color:var(--text-secondary);text-align:center;letter-spacing:1px;margin-bottom:4px;">SCORE</div>
+                <div class="score-display" id="score-display">0</div>
+            </div>
+            <div>
+                <div style="font-family:var(--font-game);font-size:10px;color:var(--text-secondary);text-align:center;letter-spacing:1px;margin-bottom:4px;">COMBO</div>
+                <div class="combo-display" id="combo-display">x1</div>
+            </div>
+            <div class="speed-bar">
+                <span class="speed-label">Speed</span>
+                <div class="speed-dots" id="speed-dots">
+                    <div class="speed-dot active" id="sd1"></div>
+                    <div class="speed-dot" id="sd2"></div>
+                    <div class="speed-dot" id="sd3"></div>
+                    <div class="speed-dot" id="sd4"></div>
+                    <div class="speed-dot" id="sd5"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- GAME OVER MODAL -->
+    <div class="game-modal" id="game-over-modal">
+        <div class="modal-card">
+            <div style="font-size:64px;margin-bottom:16px">🚀</div>
+            <div class="modal-title" id="modal-title">Mission Complete!</div>
+            <div class="modal-subtitle" id="modal-subtitle">Great work, Explorer!</div>
+            <div class="modal-stats">
+                <div class="modal-stat">
+                    <div class="m-label">Score</div>
+                    <div class="m-value" id="final-score">0</div>
+                </div>
+                <div class="modal-stat">
+                    <div class="m-label">Best Combo</div>
+                    <div class="m-value" id="final-combo">x1</div>
+                </div>
+            </div>
+            <div class="modal-btn-group">
+                <button class="btn-space btn-primary-space" onclick="restartGame()">Play Again</button>
+                <a href="../games.html" class="btn-space btn-ghost-space">Galaxy Hub</a>
+            </div>
+        </div>
+    </div>
+
+    <div id="joony-container"></div>
+
+    <script src="xp-system.js"></script>
+    <script src="joony.js"></script>
+    <script>
+    // ─── PLANET LEXA GAME ───
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+
+    // All confusable letter sets
+    const LETTER_SETS = [
+        { target: 'b', distractors: ['d', 'p', 'q', 'b', 'b'] },
+        { target: 'd', distractors: ['b', 'p', 'q', 'd', 'd'] },
+        { target: 'p', distractors: ['b', 'q', 'd', 'p', 'p'] },
+        { target: 'q', distractors: ['p', 'b', 'd', 'q', 'q'] },
+        { target: 'n', distractors: ['u', 'h', 'n', 'n', 'm'] },
+        { target: 'm', distractors: ['n', 'w', 'm', 'm', 'w'] },
+    ];
+
+    let state = {
+        letters: [],
+        score: 0,
+        combo: 1,
+        bestCombo: 1,
+        lives: 3,
+        level: 1,
+        speed: 1.5,
+        spawnRate: 120,
+        frameCount: 0,
+        currentSet: LETTER_SETS[0],
+        targetLetter: 'b',
+        gameActive: false,
+        gameOver: false,
+    };
+
+    const LETTER_COLORS = {
+        correct: ['#A78BFA', '#8B5CF6', '#7C3AED'],
+        wrong: ['#F87171', '#FB923C', '#FBBF24', '#34D399', '#60A5FA', '#F472B6'],
+    };
+
+    function resize() {
+        canvas.width = canvas.offsetWidth;
+        canvas.height = canvas.offsetHeight;
+    }
+
+    function getLetterColor(isCorrect) {
+        const pool = isCorrect ? LETTER_COLORS.correct : LETTER_COLORS.wrong;
+        return pool[Math.floor(Math.random() * pool.length)];
+    }
+
+    function spawnLetter() {
+        const isCorrect = Math.random() < 0.35;
+        const dists = state.currentSet.distractors.filter(l => l !== state.targetLetter);
+        const letter = isCorrect
+            ? state.targetLetter
+            : dists[Math.floor(Math.random() * dists.length)];
+
+        const size = 50 + Math.random() * 30;
+        const x = size + Math.random() * (canvas.width - size * 2);
+        const color = getLetterColor(isCorrect);
+        const wobble = (Math.random() - 0.5) * 0.5;
+
+        state.letters.push({
+            x, y: -size,
+            vy: state.speed + Math.random() * 1,
+            vx: wobble,
+            size,
+            letter,
+            isCorrect,
+            color,
+            opacity: 1,
+            glow: 0,
+            clicked: false,
+            id: Math.random(),
+        });
+    }
+
+    function drawLetter(l) {
+        ctx.save();
+        ctx.globalAlpha = l.opacity;
+
+        // Glow
+        if (l.glow > 0) {
+            ctx.shadowBlur = 30 * l.glow;
+            ctx.shadowColor = l.color;
+        }
+
+        // Background circle
+        ctx.beginPath();
+        ctx.arc(l.x, l.y, l.size / 2, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(13,21,53,0.7)`;
+        ctx.fill();
+        ctx.strokeStyle = l.color;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Letter
+        ctx.shadowBlur = l.isCorrect ? 15 : 5;
+        ctx.shadowColor = l.color;
+        ctx.fillStyle = l.color;
+        ctx.font = `bold ${l.size * 0.65}px 'Orbitron', monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(l.letter, l.x, l.y);
+
+        ctx.restore();
+    }
+
+    function update() {
+        if (!state.gameActive) return;
+        state.frameCount++;
+
+        // Spawn
+        if (state.frameCount % state.spawnRate === 0) spawnLetter();
+
+        // Update letters
+        state.letters = state.letters.filter(l => {
+            if (l.clicked) {
+                l.opacity -= 0.1;
+                l.vy -= 0.5;
+                l.size *= 1.05;
+                return l.opacity > 0;
+            }
+
+            l.x += l.vx;
+            l.y += l.vy;
+            l.glow = Math.sin(Date.now() / 500) * 0.3 + 0.3;
+
+            // Off screen (missed)
+            if (l.y - l.size / 2 > canvas.height) {
+                if (l.isCorrect) {
+                    loseLife();
+                }
+                return false;
+            }
+            return true;
+        });
+
+        // Level up
+        if (state.frameCount % 600 === 0) levelUp();
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        state.letters.forEach(l => drawLetter(l));
+    }
+
+    function gameLoop() {
+        update();
+        draw();
+        if (!state.gameOver) requestAnimationFrame(gameLoop);
+    }
+
+    function handleClick(x, y) {
+        if (!state.gameActive) return;
+
+        let hit = false;
+        for (const l of [...state.letters].reverse()) {
+            if (l.clicked) continue;
+            const dx = x - l.x, dy = y - l.y;
+            if (Math.sqrt(dx*dx + dy*dy) < l.size / 2) {
+                l.clicked = true;
+
+                if (l.isCorrect) {
+                    hit = true;
+                    const pts = 10 * state.combo;
+                    state.score += pts;
+                    state.combo = Math.min(state.combo + 1, 20);
+                    state.bestCombo = Math.max(state.bestCombo, state.combo);
+                    XP_SYSTEM.addXP(5);
+                    JOONY.react('correct');
+                    JOONY.comboReact(state.combo);
+                    if (state.combo >= 5) XP_SYSTEM.unlock('combo_5');
+                    if (state.combo >= 10) XP_SYSTEM.unlock('combo_10');
+                    spawnParticles(x, y, l.color);
+                    screenFlash('correct');
+                } else {
+                    state.combo = 1;
+                    JOONY.react('wrong');
+                    spawnParticles(x, y, '#F87171', 8);
+                    screenFlash('wrong');
+                    loseLife();
+                }
+
+                updateUI();
+                break;
+            }
+        }
+    }
+
+    function spawnParticles(x, y, color, count = 10) {
+        const particles = document.createElement('div');
+        particles.className = 'explosion';
+        particles.style.left = x + 'px';
+        particles.style.top = y + 'px';
+        particles.style.background = color;
+        particles.style.boxShadow = `0 0 20px ${color}`;
+        document.querySelector('.game-area').appendChild(particles);
+        setTimeout(() => particles.remove(), 500);
+    }
+
+    function loseLife() {
+        state.lives--;
+        const lives = document.querySelectorAll('.life');
+        if (lives[state.lives]) lives[state.lives].classList.add('lost');
+        state.combo = 1;
+        updateUI();
+        if (state.lives <= 0) endGame();
+    }
+
+    function levelUp() {
+        state.level++;
+        state.speed += 0.3;
+        state.spawnRate = Math.max(40, state.spawnRate - 10);
+
+        // Rotate letter set
+        state.currentSet = LETTER_SETS[(state.level - 1) % LETTER_SETS.length];
+        state.targetLetter = state.currentSet.target;
+        document.getElementById('target-letter').textContent = state.targetLetter;
+
+        // Update speed dots
+        const dots = document.querySelectorAll('.speed-dot');
+        dots.forEach((d, i) => {
+            d.classList.toggle('active', i < Math.min(state.level, 5));
+        });
+
+        JOONY.say('Level ' + state.level + '! Speed increasing!');
+    }
+
+    function updateUI() {
+        document.getElementById('score-display').textContent = state.score;
+        const comboEl = document.getElementById('combo-display');
+        comboEl.textContent = 'x' + state.combo;
+        comboEl.classList.remove('pop');
+        void comboEl.offsetWidth;
+        comboEl.classList.add('pop');
+    }
+
+    function endGame() {
+        state.gameActive = false;
+        state.gameOver = true;
+
+        XP_SYSTEM.saveHighScore('lexa', state.score);
+
+        const modal = document.getElementById('game-over-modal');
+        document.getElementById('final-score').textContent = state.score;
+        document.getElementById('final-combo').textContent = 'x' + state.bestCombo;
+
+        const isGood = state.score >= 100;
+        document.getElementById('modal-title').textContent = isGood ? 'Mission Complete!' : 'Keep Exploring!';
+        document.getElementById('modal-subtitle').textContent = isGood
+            ? `Amazing work! You scored ${state.score} points!`
+            : `Score: ${state.score}. Every Explorer gets better with practice!`;
+
+        modal.classList.add('active');
+    }
+
+    function restartGame() {
+        document.getElementById('game-over-modal').classList.remove('active');
+        state.letters = [];
+        state.score = 0;
+        state.combo = 1;
+        state.bestCombo = 1;
+        state.lives = 3;
+        state.level = 1;
+        state.speed = 1.5;
+        state.spawnRate = 120;
+        state.frameCount = 0;
+        state.currentSet = LETTER_SETS[0];
+        state.targetLetter = 'b';
+        state.gameOver = false;
+
+        document.querySelectorAll('.life').forEach(l => l.classList.remove('lost'));
+        document.getElementById('target-letter').textContent = 'b';
+        document.querySelectorAll('.speed-dot').forEach((d,i) => d.classList.toggle('active', i === 0));
+        updateUI();
+        startGame();
+    }
+
+    function startGame() {
+        state.gameActive = true;
+        resize();
+        gameLoop();
+    }
+
+    // Event listeners
+    canvas.addEventListener('click', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        handleClick(e.clientX - rect.left, e.clientY - rect.top);
+    });
+
+    canvas.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        const rect = canvas.getBoundingClientRect();
+        const touch = e.touches[0];
+        handleClick(touch.clientX - rect.left, touch.clientY - rect.top);
+    }, { passive: false });
+
+    window.addEventListener('resize', resize);
+
+    // Init
+    document.addEventListener('DOMContentLoaded', () => {
+        resize();
+        setTimeout(startGame, 800);
+    });
+    </script>
+</body>
+</html>

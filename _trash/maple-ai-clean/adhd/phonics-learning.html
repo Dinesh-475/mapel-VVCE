@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phonics Learning - DyslexiAide</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=OpenDyslexic:wght@400;700&display=swap" rel="stylesheet">
+    
+    <!-- Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#7C3AED',
+                        'primary-light': '#EDE9FE',
+                        'primary-hover': '#6D28D9',
+                        bg: '#F8F9FB',
+                    },
+                    fontFamily: {
+                        lexend: ['Lexend', 'sans-serif'],
+                        dyslexic: ['OpenDyslexic', 'sans-serif'],
+                    },
+                    animation: {
+                        'bounce-slight': 'bounceSlight 2s infinite ease-in-out',
+                        'pulse-soft': 'pulseSoft 3s infinite',
+                        'draw-stroke': 'drawStroke 2s forwards',
+                    },
+                    keyframes: {
+                        bounceSlight: {
+                            '0%, 100%': { transform: 'translateY(-5%)' },
+                            '50%': { transform: 'translateY(0)' },
+                        },
+                        pulseSoft: {
+                            '0%, 100%': { opacity: '1' },
+                            '50%': { opacity: '0.7' },
+                        },
+                        drawStroke: {
+                            'to': { strokeDashoffset: '0' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .dyslexic-font { font-family: 'OpenDyslexic', sans-serif !important; }
+        .card-enter { animation: slideInUp 0.6s ease-out forwards; }
+        .card-exit { animation: slideOutLeft 0.5s ease-in forwards; }
+        
+        @keyframes slideInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes slideOutLeft {
+            from { opacity: 1; transform: translateX(0); }
+            to { opacity: 0; transform: translateX(-50px); }
+        }
+
+        .option-btn {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .option-btn:hover {
+            transform: translateY(-4px) scale(1.02);
+            box-shadow: 0 10px 25px -5px rgba(124, 58, 237, 0.2);
+        }
+        .option-btn:active { transform: translateY(0) scale(0.98); }
+
+        .letter-trace-path {
+            stroke-dasharray: 1000;
+            stroke-dashoffset: 1000;
+        }
+    </style>
+</head>
+<body class="bg-[#F8F9FB] dark:bg-slate-900 flex min-h-screen text-slate-800 dark:text-slate-100 transition-colors duration-300 font-lexend overflow-hidden">
+
+    <div id="color-overlay"></div>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" style="flex-shrink: 0; display: flex; flex-direction: column; height: 100vh;">
+        <div class="logo-container">
+            <div class="logo-icon">
+                <i class="ph-fill ph-heart"></i>
+                <i class="ph-fill ph-brain" style="position:absolute; font-size:14px; color:white; top:50%; left:50%; transform:translate(-50%, -50%);"></i>
+            </div>
+            <div class="logo-text">
+                <h2>DyslexiAide</h2>
+                <p>Learn in your way</p>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+            <a href="dyslexia-dashboard.html" class="nav-item"><i class="ph-fill ph-house"></i> Home</a>
+            <a href="reading-assistant.html" class="nav-item"><i class="ph ph-book-open-text"></i> Reading Assistant</a>
+            <a href="#" class="nav-item"><i class="ph ph-speaker-hifi"></i> Text to Speech</a>
+            <a href="#" class="nav-item"><i class="ph ph-pencil-line"></i> Writing Helper</a>
+            <a href="mind-mapping.html" class="nav-item"><i class="ph ph-share-network"></i> Mind Mapping</a>
+            <a href="phonics-learning.html" class="nav-item active"><i class="ph ph-text-aa"></i> Phonics Learning</a>
+            <a href="#" class="nav-item"><i class="ph ph-game-controller"></i> Learning Games</a>
+            <a href="#" class="nav-item"><i class="ph ph-headphones"></i> Audiobooks</a>
+            <a href="#" class="nav-item"><i class="ph ph-chart-bar"></i> Progress</a>
+            <a href="#" class="nav-item"><i class="ph ph-gear"></i> Settings</a>
+        </nav>
+
+        <div class="daily-goal mt-auto mb-4">
+            <div class="goal-header">
+                <div class="star-icon">⭐</div>
+                <div>
+                    <h4>Daily Goal</h4>
+                    <p>Great start! 🎉</p>
+                </div>
+            </div>
+            <div class="progress-circle" data-progress="70">
+                <svg viewBox="0 0 36 36" class="circular-chart">
+                    <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                    <path class="circle" stroke-dasharray="70, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                    <text x="18" y="20.35" class="percentage">70%</text>
+                </svg>
+            </div>
+            <p class="goal-text">21 / 30 min</p>
+            <button class="btn-progress">View Progress</button>
+        </div>
+
+        <div class="user-profile mb-4">
+            <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Aarav&backgroundColor=c0aede" alt="User Avatar" class="avatar">
+            <div class="user-info">
+                <h4>Aarav</h4>
+                <p>Level 4 <i class="ph-fill ph-star" style="color: #FBBF24;"></i></p>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col h-screen overflow-hidden">
+        
+        <!-- Top Header -->
+        <header class="top-header shrink-0 flex items-center justify-between px-8 py-4 bg-white/80 dark:bg-slate-800/80 backdrop-blur-md border-b border-slate-100 dark:border-slate-700 relative overflow-hidden">
+            <!-- Decorative background elements -->
+            <div class="absolute top-0 right-0 w-64 h-full bg-gradient-to-l from-violet-100 to-transparent dark:from-violet-900/20 opacity-50"></div>
+            
+            <div class="flex items-center gap-4 z-10">
+                <a href="dyslexia-dashboard.html" class="w-10 h-10 rounded-full flex items-center justify-center bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors" title="Go Back">
+                    <i class="ph-bold ph-arrow-left text-lg"></i>
+                </a>
+                
+                <div class="flex items-center gap-3 bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white px-4 py-2 rounded-2xl shadow-md shadow-violet-200 dark:shadow-none">
+                    <div class="w-8 h-8 bg-white/20 rounded-xl flex items-center justify-center text-xl">
+                        <i class="ph-fill ph-text-aa"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg font-black tracking-wide leading-none">Phonics<span class="text-violet-100 font-medium">Space</span></h1>
+                    </div>
+                </div>
+            </div>
+            <div class="header-actions z-10 flex items-center gap-3">
+                <button class="icon-btn" id="header-dyslexia-toggle" title="Toggle Dyslexia Font">
+                    Aa
+                </button>
+                <a href="index.html" class="flex items-center gap-2 bg-slate-800 text-white px-4 py-2 rounded-full font-semibold text-sm hover:bg-slate-700 transition-colors" style="text-decoration:none;">
+                    <i class="ph-bold ph-leaf"></i> Back to Maple
+                </a>
+            </div>
+        </header>
+
+        <!-- Interactive Area -->
+        <div class="flex-1 overflow-y-auto p-8 relative">
+            <div class="max-w-4xl mx-auto h-full flex flex-col relative" id="app-container">
+                
+                <!-- Start Screen -->
+                <div id="start-screen" class="flex-1 flex flex-col items-center justify-center text-center card-enter">
+                    <div class="w-24 h-24 bg-violet-100 dark:bg-violet-900/40 text-violet-600 dark:text-violet-300 rounded-full flex items-center justify-center text-5xl mb-6 shadow-xl shadow-violet-200 dark:shadow-none animate-bounce-slight">
+                        <i class="ph-fill ph-speaker-high"></i>
+                    </div>
+                    <h2 class="text-4xl font-black mb-4 text-slate-800 dark:text-white">Let's Play with Sounds!</h2>
+                    <p class="text-lg text-slate-500 dark:text-slate-400 mb-10 max-w-lg">
+                        We'll learn new letters, look at beautiful pictures, and practice reading together. Take your time!
+                    </p>
+                    <button id="btn-start" class="bg-primary hover:bg-primary-hover text-white text-xl font-bold py-4 px-12 rounded-full shadow-lg hover:shadow-xl transition-all hover:scale-105 flex items-center gap-3">
+                        <i class="ph-fill ph-play-circle"></i> Start Learning
+                    </button>
+                </div>
+
+                <!-- Learning Flow Container (Hidden initially) -->
+                <div id="learning-container" class="hidden flex-col h-full">
+                    
+                    <!-- Progress Bar & Timer -->
+                    <div class="w-full flex items-center justify-between mb-8 bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700">
+                        <div class="flex-1 mr-6">
+                            <div class="flex justify-between text-sm font-bold text-slate-500 dark:text-slate-400 mb-2">
+                                <span id="progress-text">Question 1 of 6</span>
+                                <span class="text-amber-500 flex items-center gap-1"><i class="ph-fill ph-timer"></i> <span id="timer-text">0.0s</span></span>
+                            </div>
+                            <div class="w-full h-3 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+                                <div id="progress-bar" class="h-full bg-gradient-to-r from-violet-400 to-primary rounded-full transition-all duration-700 ease-out" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        <div class="flex gap-3">
+                            <button id="btn-replay-audio" class="w-12 h-12 bg-sky-100 text-sky-600 hover:bg-sky-200 rounded-full flex items-center justify-center transition-colors shadow-sm" title="Replay Sound">
+                                <i class="ph-fill ph-speaker-high text-xl"></i>
+                            </button>
+                            <button id="btn-quit" class="w-12 h-12 bg-rose-100 text-rose-600 hover:bg-rose-200 rounded-full flex items-center justify-center transition-colors shadow-sm" title="Quit Game">
+                                <i class="ph-bold ph-x text-xl"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- AI Feedback Alert (Hidden initially) -->
+                    <div id="ai-feedback" class="hidden mb-6 bg-gradient-to-r from-amber-50 to-yellow-50 dark:from-amber-900/30 dark:to-yellow-900/20 border border-amber-200 dark:border-amber-700/50 p-4 rounded-2xl flex items-center gap-4 shadow-sm card-enter">
+                        <div class="w-10 h-10 rounded-full bg-amber-100 dark:bg-amber-800 text-amber-600 dark:text-amber-300 flex items-center justify-center text-xl shrink-0">
+                            💡
+                        </div>
+                        <p id="ai-feedback-text" class="text-amber-800 dark:text-amber-200 font-medium"></p>
+                    </div>
+
+                    <!-- Question Canvas -->
+                    <div id="question-canvas" class="flex-1 bg-white dark:bg-slate-800 rounded-[32px] p-8 shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col items-center justify-center relative overflow-hidden">
+                        
+                        <!-- Content gets injected here by JS -->
+                        
+                    </div>
+
+                </div>
+
+                <!-- Results Screen (Hidden initially) -->
+                <div id="results-screen" class="hidden flex-1 flex-col items-center justify-center text-center card-enter">
+                    <div class="w-32 h-32 bg-green-100 text-green-500 rounded-full flex items-center justify-center text-6xl mb-6 shadow-xl shadow-green-200">
+                        🌟
+                    </div>
+                    <h2 class="text-4xl font-black mb-4 text-slate-800 dark:text-white">Amazing Job!</h2>
+                    <p class="text-lg text-slate-500 dark:text-slate-400 mb-8 max-w-md">
+                        You finished all 6 questions! You're getting so much better at recognizing sounds.
+                    </p>
+                    <button id="btn-restart" class="bg-slate-800 dark:bg-white text-white dark:text-slate-800 text-lg font-bold py-4 px-10 rounded-full shadow-lg hover:scale-105 transition-all">
+                        Play Again
+                    </button>
+                </div>
+                
+                <!-- Quit Modal (Hidden initially) -->
+                <div id="quit-modal" class="hidden absolute inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm card-enter">
+                    <div class="bg-white dark:bg-slate-800 rounded-3xl p-8 max-w-sm w-full shadow-2xl border border-slate-100 dark:border-slate-700 text-center">
+                        <div class="w-16 h-16 mx-auto mb-4 bg-rose-100 text-rose-500 rounded-full flex items-center justify-center"><i class="ph-fill ph-pause-circle text-4xl"></i></div>
+                        <h3 class="text-2xl font-bold text-slate-800 dark:text-white mb-2">Quit Learning?</h3>
+                        <p class="text-slate-500 dark:text-slate-400 mb-8 font-medium">You are doing great! Are you sure you want to stop now?</p>
+                        <div class="flex flex-col gap-3">
+                            <button id="btn-resume" class="w-full bg-primary hover:bg-primary-hover text-white font-bold py-3 rounded-xl transition-all shadow-sm">
+                                Resume Playing
+                            </button>
+                            <button id="btn-confirm-quit" class="w-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-300 font-bold py-3 rounded-xl transition-all">
+                                Quit Now
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </main>
+
+    <script src="phonics-learning.js"></script>
+</body>
+</html>

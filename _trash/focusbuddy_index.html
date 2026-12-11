@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MAPLE FocusBuddy — ADHD Focus & Learning Support</title>
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  
+  <!-- Phosphor Icons -->
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="/focusbuddy/css/focusbuddy.css">
+  
+  <script>
+    // Theme sync with MAPLE localStorage
+    try {
+      const savedTheme = localStorage.getItem("maple_theme") || localStorage.getItem("theme");
+      if (savedTheme === "dark") {
+        document.documentElement.setAttribute("data-theme", "dark");
+      }
+    } catch(e) {}
+  </script>
+</head>
+<body class="focusbuddy-root">
+
+  <!-- FocusBuddy Header -->
+  <header class="fb-header" role="banner">
+    <div class="fb-header__left">
+      <a href="/index.html" class="fb-clay-btn fb-clay-btn--secondary fb-clay-btn--sm" title="Return to main dashboard">
+        <i class="ph ph-arrow-left"></i>
+        <span>Back to MAPLE</span>
+      </a>
+      <div class="fb-header__brand">
+        <div class="fb-header__icon-box" aria-hidden="true">
+          <i class="ph-bold ph-brain"></i>
+        </div>
+        <div>
+          <h1 class="fb-header__title">MAPLE FocusBuddy</h1>
+          <p class="fb-header__tagline">One Little Step at a Time.</p>
+        </div>
+      </div>
+    </div>
+    <div class="fb-header__actions">
+      <button class="fb-clay-btn fb-clay-btn--secondary fb-clay-btn--sm" id="themeToggleBtn" aria-label="Toggle theme">
+        <i class="ph ph-moon" id="themeIcon"></i>
+        <span id="themeText">Theme</span>
+      </button>
+      <span class="fb-clay-pill fb-clay-pill--lavender">
+        <i class="ph-fill ph-sparkle"></i> ADHD Companion
+      </span>
+    </div>
+  </header>
+
+  <!-- FocusBuddy Navigation -->
+  <nav class="fb-nav" aria-label="FocusBuddy Navigation">
+    <a href="/focusbuddy" class="fb-nav__item is-active" aria-current="page">
+      <i class="ph ph-house"></i>
+      <span>Overview</span>
+    </a>
+    <a href="/focusbuddy/study" class="fb-nav__item">
+      <i class="ph ph-list-checks"></i>
+      <span>Study Chunker</span>
+    </a>
+    <a href="/focusbuddy/games" class="fb-nav__item">
+      <i class="ph ph-game-controller"></i>
+      <span>Focus Games</span>
+    </a>
+    <a href="/focusbuddy/history" class="fb-nav__item">
+      <i class="ph ph-clock-counter-clockwise"></i>
+      <span>Gentle History</span>
+    </a>
+    <a href="/focusbuddy/settings" class="fb-nav__item">
+      <i class="ph ph-sliders-horizontal"></i>
+      <span>Sensory Settings</span>
+    </a>
+  </nav>
+
+  <!-- Main FocusBuddy Content -->
+  <main class="fb-container" role="main">
+    
+    <!-- Hero / Welcome Banner -->
+    <section class="fb-clay-card fb-clay-card--lavender" style="margin-bottom: 2rem; padding: 2.25rem;">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.5rem;">
+        <div style="max-width: 620px;">
+          <span class="fb-clay-pill fb-clay-pill--lavender" style="margin-bottom: 0.8rem;">
+            <i class="ph-fill ph-sparkle"></i> Welcome to FocusBuddy
+          </span>
+          <h2 style="font-size: 1.85rem; font-weight: 700; margin: 0.5rem 0 0.75rem; color: var(--fb-text-primary); letter-spacing: -0.02em;">
+            Focus, organize and learn your way.
+          </h2>
+          <p style="font-size: 1.05rem; color: var(--fb-text-secondary); line-height: 1.6; margin: 0;">
+            Turn overwhelming study tasks into smaller, manageable learning activities with personalized focus support.
+          </p>
+        </div>
+        <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+          <a href="/index.html" class="fb-clay-btn fb-clay-btn--secondary">
+            <i class="ph ph-squares-four"></i>
+            <span>Main Dashboard</span>
+          </a>
+          <a href="/dyslexia-dashboard.html" class="fb-clay-btn fb-clay-btn--secondary">
+            <i class="ph ph-text-aa"></i>
+            <span>Dyslexia Mode</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Overview Grid -->
+    <section class="fb-grid" aria-label="FocusBuddy Features Roadmap">
+      
+      <!-- Card 1: Micro-Task Breakdown -->
+      <article class="fb-clay-card fb-clay-card--lavender">
+        <span class="fb-clay-pill fb-clay-pill--lavender">Stage 2</span>
+        <h3 style="font-size: 1.25rem; font-weight: 700; margin: 1rem 0 0.4rem; color: var(--fb-text-primary);">
+          Micro-Step Chunker
+        </h3>
+        <p style="font-size: 0.92rem; color: var(--fb-text-secondary); line-height: 1.55; margin-bottom: 1.5rem;">
+          Converts heavy textbooks and assignments into step-by-step 5-minute learning nuggets with zero overwhelming walls of text.
+        </p>
+        <span class="fb-clay-pill fb-clay-pill--lavender" style="opacity: 0.85;">
+          <i class="ph ph-hourglass-simple"></i> Arriving in Stage 2
+        </span>
+      </article>
+
+      <!-- Card 2: Micro-Focus Games -->
+      <article class="fb-clay-card fb-clay-card--mint">
+        <span class="fb-clay-pill fb-clay-pill--mint">Stage 3</span>
+        <h3 style="font-size: 1.25rem; font-weight: 700; margin: 1rem 0 0.4rem; color: var(--fb-text-primary);">
+          Micro-Focus Games
+        </h3>
+        <p style="font-size: 0.92rem; color: var(--fb-text-secondary); line-height: 1.55; margin-bottom: 1.5rem;">
+          Low-stimulation brain resets and dopamine booster breaks inspired by Behance playful dimensional progression designs.
+        </p>
+        <span class="fb-clay-pill fb-clay-pill--mint" style="opacity: 0.85;">
+          <i class="ph ph-hourglass-simple"></i> Arriving in Stage 3
+        </span>
+      </article>
+
+      <!-- Card 3: Non-Punitive Progress -->
+      <article class="fb-clay-card fb-clay-card--sky">
+        <span class="fb-clay-pill fb-clay-pill--sky">Stage 4</span>
+        <h3 style="font-size: 1.25rem; font-weight: 700; margin: 1rem 0 0.4rem; color: var(--fb-text-primary);">
+          Gentle History & Badges
+        </h3>
+        <p style="font-size: 0.92rem; color: var(--fb-text-secondary); line-height: 1.55; margin-bottom: 1.5rem;">
+          Celebrates every single step forward with positive reinforcement instead of anxiety-inducing streaks or countdown penalties.
+        </p>
+        <span class="fb-clay-pill fb-clay-pill--sky" style="opacity: 0.85;">
+          <i class="ph ph-hourglass-simple"></i> Arriving in Stage 4
+        </span>
+      </article>
+
+    </section>
+
+    <!-- Honest Stage 1 Information Card -->
+    <section class="fb-clay-card" style="margin-top: 2.5rem; text-align: center; padding: 2.5rem 1.5rem;">
+      <div style="max-width: 600px; margin: 0 auto;">
+        <div style="width: 56px; height: 56px; border-radius: 18px; background: var(--fb-lavender-soft); color: #7952DB; display: flex; align-items: center; justify-content: center; font-size: 1.75rem; margin: 0 auto 1.25rem;">
+          <i class="ph-bold ph-compass"></i>
+        </div>
+        <h3 style="font-size: 1.35rem; font-weight: 700; margin-bottom: 0.5rem; color: var(--fb-text-primary);">
+          Stage 1 Foundation Active
+        </h3>
+        <p style="font-size: 0.95rem; color: var(--fb-text-secondary); line-height: 1.6; margin-bottom: 1.5rem;">
+          You are exploring the initial architecture of MAPLE FocusBuddy. The underlying routes, claymorphism design tokens, accessibility hooks, and navigation contracts are in place. Full interactive study engines will deploy in subsequent stages.
+        </p>
+        <div style="display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap;">
+          <a href="/index.html" class="fb-clay-btn fb-clay-btn--primary">
+            <i class="ph ph-arrow-left"></i>
+            <span>Return to MAPLE Home</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // Theme toggle handling
+    const toggleBtn = document.getElementById("themeToggleBtn");
+    const themeIcon = document.getElementById("themeIcon");
+    const themeText = document.getElementById("themeText");
+
+    function updateThemeUI(isDark) {
+      if (isDark) {
+        document.documentElement.setAttribute("data-theme", "dark");
+        if (themeIcon) themeIcon.className = "ph ph-sun";
+        if (themeText) themeText.textContent = "Light Mode";
+      } else {
+        document.documentElement.removeAttribute("data-theme");
+        if (themeIcon) themeIcon.className = "ph ph-moon";
+        if (themeText) themeText.textContent = "Dark Mode";
+      }
+    }
+
+    const currentDark = document.documentElement.getAttribute("data-theme") === "dark";
+    updateThemeUI(currentDark);
+
+    if (toggleBtn) {
+      toggleBtn.addEventListener("click", () => {
+        const isNowDark = document.documentElement.getAttribute("data-theme") !== "dark";
+        updateThemeUI(isNowDark);
+        try {
+          localStorage.setItem("maple_theme", isNowDark ? "dark" : "light");
+          localStorage.setItem("theme", isNowDark ? "dark" : "light");
+        } catch(e) {}
+      });
+    }
+  </script>
+</body>
+</html>

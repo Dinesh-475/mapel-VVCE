@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maple AI - My Discoveries (Mistakes)</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    
+    <style>
+        :root {
+            --bg-main: #f8fafc;
+            --bg-card: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --primary: #7e41fa;
+            --primary-light: rgba(126, 65, 250, 0.1);
+            --border: #e2e8f0;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Outfit', sans-serif;
+            background: var(--bg-main);
+            color: var(--text-main);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 260px;
+            background: var(--bg-card);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 24px;
+        }
+
+        .sidebar-header {
+            font-size: 28px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 40px;
+            background: linear-gradient(90deg, #06b6d4 0%, #3b82f6 50%, #d946ef 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .nav-section {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin: 20px 0 8px 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .sidebar-nav {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .sidebar-nav::-webkit-scrollbar { width: 4px; }
+        .sidebar-nav::-webkit-scrollbar-thumb { background-color: var(--border); border-radius: 4px; }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 14px;
+            color: var(--text-main);
+            text-decoration: none;
+            border-radius: 10px;
+            font-size: 13.5px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        .nav-item:hover { background-color: var(--bg-hover, #f1f5f9); }
+        .nav-item.active {
+            background-color: var(--primary-light);
+            color: var(--primary);
+        }
+        .nav-item i { font-size: 18px; color: var(--text-muted); }
+        .nav-item.active i { color: var(--primary); }
+        
+        .signin-card {
+            margin: 12px 0;
+            padding: 16px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, rgba(147,51,234,0.06), rgba(59,130,246,0.06));
+            border: 1px dashed rgba(147,51,234,0.25);
+            text-align: center;
+        }
+        
+        .sidebar-footer {
+            padding: 12px 16px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .main-content {
+            flex: 1;
+            padding: 40px 60px;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 40px;
+        }
+        
+        .btn-back {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+            color: var(--text-muted);
+            font-weight: 600;
+            transition: color 0.2s;
+        }
+        .btn-back:hover { color: var(--primary); }
+
+        .title-area {
+            margin-bottom: 40px;
+        }
+        .title-area h1 {
+            font-size: 36px;
+            margin: 0 0 12px 0;
+            background: linear-gradient(135deg, #f59e0b, #ec4899);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .title-area p {
+            color: var(--text-muted);
+            font-size: 16px;
+            max-width: 600px;
+            margin: 0;
+        }
+
+        /* Mistakes / Discovery Grid */
+        .discovery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+            gap: 24px;
+        }
+
+        .discovery-card {
+            background: var(--bg-card);
+            border-radius: 20px;
+            padding: 24px;
+            border: 1px solid var(--border);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        .discovery-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 15px 30px -10px rgba(0,0,0,0.1);
+            border-color: var(--c);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .domain-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            color: var(--c);
+            background: var(--c-alpha);
+        }
+        .domain-name {
+            font-weight: 600;
+            color: var(--text-main);
+            font-size: 15px;
+        }
+
+        .q-text {
+            font-size: 15px;
+            color: var(--text-main);
+            font-weight: 500;
+            margin: 0 0 16px 0;
+            line-height: 1.5;
+        }
+        .q-text b { color: var(--c); }
+
+        .answer-box {
+            background: var(--bg-main);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 16px;
+            border-left: 4px solid var(--border);
+        }
+        .answer-box.thought {
+            border-left-color: #ef4444;
+            background: rgba(239, 68, 68, 0.05);
+        }
+        .answer-box.discovery {
+            border-left-color: #10b981;
+            background: rgba(16, 185, 129, 0.05);
+        }
+
+        .box-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .answer-box.thought .box-label { color: #ef4444; }
+        .answer-box.discovery .box-label { color: #10b981; }
+        
+        .box-text {
+            font-size: 14px;
+            color: var(--text-main);
+            margin: 0;
+            line-height: 1.4;
+        }
+        
+        .video-container {
+            position: relative;
+            padding-bottom: 56.25%; /* 16:9 */
+            height: 0;
+            overflow: hidden;
+            border-radius: 12px;
+            margin-top: auto;
+        }
+        .video-container iframe {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            border: 0;
+        }
+
+        /* Empty State */
+        .empty-state {
+            display: none;
+            text-align: center;
+            padding: 80px 20px;
+            background: var(--bg-card);
+            border-radius: 20px;
+            border: 1px dashed var(--border);
+        }
+        .empty-state i {
+            font-size: 64px;
+            color: var(--primary);
+            margin-bottom: 20px;
+        }
+        .empty-state h3 { font-size: 24px; margin: 0 0 10px 0; }
+        .empty-state p { color: var(--text-muted); margin: 0; }
+
+        /* Adaptive Video Recommendations */
+        .recommendation-section {
+            margin-top: 60px;
+            padding-top: 40px;
+            border-top: 1px dashed var(--border);
+            display: none;
+        }
+
+        .ai-insight-banner {
+            background: linear-gradient(135deg, rgba(126,65,250,0.1), rgba(14,165,233,0.1));
+            border-left: 4px solid var(--primary);
+            padding: 20px 24px;
+            border-radius: 16px;
+            margin-bottom: 30px;
+            display: flex;
+            align-items: flex-start;
+            gap: 16px;
+            animation: slideInUp 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes slideInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .ai-insight-icon {
+            font-size: 28px;
+            color: var(--primary);
+            background: white;
+            width: 48px; height: 48px;
+            display: flex; align-items: center; justify-content: center;
+            border-radius: 12px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+        }
+        .ai-insight-text h3 {
+            margin: 0 0 6px 0;
+            font-size: 18px;
+            color: var(--text-main);
+        }
+        .ai-insight-text p {
+            margin: 0;
+            font-size: 15px;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+
+        .video-scroll-container {
+            display: flex;
+            gap: 24px;
+            overflow-x: auto;
+            padding-bottom: 20px;
+            scroll-snap-type: x mandatory;
+        }
+        .video-scroll-container::-webkit-scrollbar { height: 8px; }
+        .video-scroll-container::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.1); border-radius: 8px; }
+
+        .rec-video-card {
+            min-width: 340px;
+            background: var(--bg-card);
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+            scroll-snap-align: start;
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 10px 20px -10px rgba(0,0,0,0.05);
+        }
+        .rec-video-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px -10px rgba(0,0,0,0.1);
+        }
+        
+        .rec-video-wrapper {
+            position: relative;
+            padding-bottom: 56.25%;
+            height: 0;
+            background: #000;
+        }
+        .rec-video-wrapper iframe {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            border: 0;
+        }
+        .rec-video-info {
+            padding: 20px;
+        }
+        .rec-tag {
+            display: inline-block;
+            padding: 4px 10px;
+            background: var(--primary-light);
+            color: var(--primary);
+            font-size: 12px;
+            font-weight: 700;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+        }
+        .rec-video-info h4 {
+            margin: 0 0 8px 0;
+            font-size: 16px;
+            color: var(--text-main);
+            line-height: 1.4;
+        }
+        .rec-video-info p {
+            margin: 0;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        /* Settings Modal */
+        .settings-modal {
+            display: none;
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            background: #ffffff;
+            width: 320px;
+            border-radius: 20px;
+            padding: 24px;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
+            z-index: 1000;
+            border: 1px solid var(--border);
+        }
+        .settings-modal.active { display: block; }
+        .settings-modal h3 { margin: 0 0 20px 0; color: var(--text-main); font-size: 20px; }
+        .settings-item {
+            display: flex; align-items: center; gap: 12px;
+            padding: 14px; border-radius: 12px; color: var(--text-main);
+            text-decoration: none; font-weight: 500; font-size: 15px;
+            transition: background 0.2s; cursor: pointer;
+            margin-bottom: 8px;
+        }
+        .settings-item:hover { background: var(--bg-main); color: var(--primary); }
+        .settings-item.logout { color: #ef4444; }
+        .settings-item.logout:hover { background: rgba(239, 68, 68, 0.1); }
+        
+        .settings-overlay {
+            display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 999; backdrop-filter: blur(4px);
+        }
+        .settings-overlay.active { display: block; }
+
+    </style>
+    <script src="global-profile.js"></script>
+    <script src="maple-analytics.js"></script>
+    <script src="maple-global-ui.js"></script>
+</head>
+<body>
+
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <i class="ph-fill ph-sparkle" style="color: var(--primary);"></i> Maple AI
+        </div>
+        <div class="sidebar-nav">
+            <a href="index.html" class="nav-item"><i class="ph ph-squares-four"></i> Dashboard</a>
+            <a href="adaptive-assessment.html" class="nav-item"><i class="ph ph-clipboard-text"></i> Test</a>
+            <a href="mistakes.html" class="nav-item active"><i class="ph ph-warning-circle"></i> Mistakes</a>
+            
+            <div class="nav-section">Behavioral AI</div>
+            <a href="speed.html" class="nav-item"><i class="ph ph-lightning"></i> Speed</a>
+            <a href="frequent-visits.html" class="nav-item"><i class="ph ph-chart-line-up"></i> Frequent Visits</a>
+            <a href="focus.html" class="nav-item"><i class="ph ph-target"></i> Focus</a>
+            <a href="performance.html" class="nav-item"><i class="ph ph-trend-up"></i> Performance DNA</a>
+
+            <div class="signin-card" id="sidebarSigninCard">
+                <p style="font-size: 12px; color: var(--text-muted); margin:0;">Profile Loading...</p>
+            </div>
+
+            <a href="dyslexia-dashboard.html" class="nav-item"><i class="ph ph-text-aa"></i> Dyslexia Mode</a>
+        </div>
+        <div class="sidebar-footer">
+            <a href="#" class="nav-item" onclick="toggleSettings()"><i class="ph ph-gear"></i> Settings</a>
+        </div>
+    </div>
+
+    <!-- Settings Overlay & Modal -->
+    <div class="settings-overlay" id="settingsOverlay" onclick="toggleSettings()"></div>
+    <div class="settings-modal" id="settingsModal">
+        <h3><i class="ph-fill ph-gear" style="color: #7e41fa;"></i> Settings</h3>
+        <a href="#" class="settings-item" onclick="alert('Notifications enabled!'); toggleSettings();"><i class="ph ph-bell"></i> Notifications</a>
+        <a href="#" class="settings-item" onclick="alert('Appearance changed!'); toggleSettings();"><i class="ph ph-palette"></i> Appearance</a>
+        <a href="#" class="settings-item" onclick="localStorage.removeItem('maple_mistakes'); alert('Test history cleared!'); toggleSettings(); location.reload();"><i class="ph ph-trash"></i> Clear Test History</a>
+        <a href="#" class="settings-item logout" onclick="logoutUser()"><i class="ph ph-sign-out"></i> Log Out</a>
+    </div>
+
+    <div class="main-content">
+        <div class="header-top">
+            <a href="index.html" class="btn-back"><i class="ph ph-arrow-left"></i> Back to Dashboard</a>
+        </div>
+
+        <div class="title-area">
+            <h1><i class="ph-fill ph-lightbulb"></i> Learning Opportunities</h1>
+            <p>Mistakes aren't failures—they are stepping stones. Here are your past incorrect answers alongside customized educational videos to help you conquer these topics.</p>
+        </div>
+
+        <div class="empty-state" id="emptyState">
+            <i class="ph-fill ph-check-circle"></i>
+            <h3>No mistakes yet!</h3>
+            <p>You haven't made any mistakes yet or you haven't taken a test. Go take an Adaptive Test to start building your profile!</p>
+        </div>
+
+        <!-- AI Diagnosis Center -->
+        <div id="aiDiagnosisCenter" style="display:none; margin-bottom: 40px;">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
+                <div style="background: var(--bg-card); padding: 24px; border-radius: 20px; border: 1px solid var(--border); box-shadow: 0 10px 30px -10px rgba(0,0,0,0.05);">
+                    <h3 style="margin: 0 0 16px 0; display: flex; align-items: center; gap: 8px;"><i class="ph-fill ph-fire" style="color: #ef4444;"></i> Mistake Heatmap</h3>
+                    <div id="heatmapContainer" style="display: flex; flex-direction: column; gap: 12px;"></div>
+                </div>
+                
+                <div style="background: var(--bg-card); padding: 24px; border-radius: 20px; border: 1px solid var(--border); box-shadow: 0 10px 30px -10px rgba(0,0,0,0.05);">
+                    <h3 style="margin: 0 0 16px 0; display: flex; align-items: center; gap: 8px;"><i class="ph-fill ph-radar" style="color: #0ea5e9;"></i> Pattern Detection</h3>
+                    <div id="patternContainer" style="display: flex; flex-direction: column; gap: 12px;">
+                        <div style="background: rgba(14,165,233,0.1); border-left: 4px solid #0ea5e9; padding: 12px; border-radius: 8px; font-size: 14px;">
+                            <b>Reading Fatigue:</b> General text comprehension drops during long problem statements.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="discovery-grid" id="mistakesGrid"></div>
+
+        <!-- Adaptive Learning Video Recommendations -->
+        <div class="recommendation-section" id="recommendationSection">
+            <div class="title-area" style="margin-bottom: 20px;">
+                <h1><i class="ph-fill ph-video-camera"></i> Recommended Visual Learning</h1>
+            </div>
+
+            <div class="ai-insight-banner">
+                <div class="ai-insight-icon"><i class="ph-fill ph-sparkle"></i></div>
+                <div class="ai-insight-text">
+                    <h3>AI Diagnostic Insight</h3>
+                    <p id="aiInsightMessage">AI detected repeated confusion. Visual explanations are recommended.</p>
+                </div>
+            </div>
+
+            <div class="video-scroll-container" id="recommendedVideosGrid">
+                <!-- Videos injected dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function toggleSettings() {
+            document.getElementById('settingsOverlay').classList.toggle('active');
+            document.getElementById('settingsModal').classList.toggle('active');
+        }
+
+        function logoutUser() {
+            localStorage.removeItem('maple_userName');
+            localStorage.removeItem('maple_userAge');
+            localStorage.removeItem('maple_userGender');
+            localStorage.removeItem('maple_userLevel');
+            window.location.href = 'index.html';
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const grid = document.getElementById('mistakesGrid');
+            const emptyState = document.getElementById('emptyState');
+            
+            // Fetch mistakes from local storage
+            let mistakes = JSON.parse(localStorage.getItem('maple_mistakes') || '[]');
+            
+            if (mistakes.length === 0) {
+                emptyState.style.display = 'block';
+                return;
+            }
+            
+            mistakes.forEach(mistake => {
+                // Intercept and fix broken videos stored in user's browser history
+                const brokenVideos = ['Jgl_ME6CUr0', 'iTnoLA-U-Bw', 'x1MhwHEXhE8', '8mve0Ucco3Q', 't_ispmW03PI', 'V0m2k8xrqns'];
+                if (brokenVideos.includes(mistake.videoId)) {
+                    mistake.videoId = mistake.domain === 'Science' ? 'sQK3Yr4Sc_k' : 'n0FZhQ_GkKw';
+                }
+
+                const card = document.createElement('div');
+                card.className = 'discovery-card';
+                card.style.setProperty('--c', mistake.color || '#7e41fa');
+                card.style.setProperty('--c-alpha', (mistake.color || '#7e41fa') + '20');
+                
+                card.innerHTML = `
+                    <div class="card-header">
+                        <div class="domain-icon"><i class="ph-fill ${mistake.icon || 'ph-brain'}"></i></div>
+                        <div class="domain-name">${mistake.domain}</div>
+                    </div>
+                    <p class="q-text">${mistake.question}</p>
+                    
+                    <div class="answer-box thought">
+                        <div class="box-label"><i class="ph-bold ph-x"></i> Your Answer</div>
+                        <p class="box-text">${mistake.wrongAnswer}</p>
+                    </div>
+                    
+                    <div class="answer-box discovery">
+                        <div class="box-label"><i class="ph-fill ph-check-circle"></i> The Correct Logic</div>
+                        <p class="box-text"><b>${mistake.correctAnswer}</b><br><br>${mistake.explanation}</p>
+                    </div>
+
+                    ${mistake.videoId ? `
+                    <div class="video-container">
+                        <iframe src="https://www.youtube.com/embed/${mistake.videoId}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                    </div>
+                    ` : ''}
+                `;
+                
+                grid.appendChild(card);
+            });
+
+            // Handle Adaptive Recommendations & AI Insight
+            const recSection = document.getElementById('recommendationSection');
+            const aiMessage = document.getElementById('aiInsightMessage');
+            const videoGrid = document.getElementById('recommendedVideosGrid');
+
+            // Find most frequent mistake domain
+            const domainCounts = {};
+            mistakes.forEach(m => {
+                domainCounts[m.domain] = (domainCounts[m.domain] || 0) + 1;
+            });
+
+            let weakDomain = '';
+            let maxM = 0;
+            for (const [dom, c] of Object.entries(domainCounts)) {
+                if (c > maxM) { maxM = c; weakDomain = dom; }
+            }
+
+            // Populate Heatmap and Patterns
+            if (Object.keys(domainCounts).length > 0) {
+                document.getElementById('aiDiagnosisCenter').style.display = 'block';
+                const heatmapContainer = document.getElementById('heatmapContainer');
+                
+                for (const [dom, c] of Object.entries(domainCounts)) {
+                    let flames = '';
+                    for(let i=0; i<Math.min(c, 5); i++) flames += '🔥';
+                    heatmapContainer.innerHTML += `<div style="display:flex; justify-content:space-between; padding: 12px; background: var(--bg-main); border-radius: 8px; font-weight:600; font-size: 14px;"><span>${dom}</span> <span>${flames}</span></div>`;
+                }
+
+                if (weakDomain === 'JEE' || weakDomain === 'KCET' || weakDomain === 'Science') {
+                    document.getElementById('patternContainer').innerHTML += `<div style="background: rgba(245,158,11,0.1); border-left: 4px solid #f59e0b; padding: 12px; border-radius: 8px; font-size: 14px;"><b>Logic Confusion:</b> Repeated calculation errors detected in ${weakDomain}. Recommend visual tracing.</div>`;
+                }
+            }
+
+            if (weakDomain) {
+                recSection.style.display = 'block';
+                aiMessage.innerHTML = `AI detected repeated confusion in <b>${weakDomain}</b>. Beginner-friendly visual tutorials and conceptual breakdowns have been fetched below to help you master this topic.`;
+
+                // Collect unique video IDs related to this domain from the mistakes
+                const relatedMistakes = mistakes.filter(m => m.domain === weakDomain && m.videoId);
+                
+                // Using highly reliable educational videos that allow embedding
+                let fallbackVideos = ['sQK3Yr4Sc_k', 'n0FZhQ_GkKw', 'zafiGBrFkRM', 'p60rN9JEapg'];
+                if (weakDomain === 'Science' || weakDomain === 'JEE' || weakDomain === 'NEET') {
+                    fallbackVideos = ['sQK3Yr4Sc_k', 'JlNxgcasZUA', '1TKSfAkWWN0', 'zafiGBrFkRM'];
+                }
+                const videoSet = new Set(relatedMistakes.map(m => m.videoId));
+                
+                // Ensure no broken videos are in the set
+                ['Jgl_ME6CUr0', 'iTnoLA-U-Bw', 'x1MhwHEXhE8', '8mve0Ucco3Q', 't_ispmW03PI', 'V0m2k8xrqns'].forEach(bad => videoSet.delete(bad));
+                
+                if (videoSet.size < 3) {
+                    fallbackVideos.forEach(v => videoSet.add(v));
+                }
+
+                const uniqueVideos = Array.from(videoSet).slice(0, 4); // Show up to 4 recommendations
+                
+                videoGrid.innerHTML = '';
+                uniqueVideos.forEach(vid => {
+                    videoGrid.innerHTML += `
+                        <div class="rec-video-card">
+                            <div class="rec-video-wrapper">
+                                <iframe src="https://www.youtube.com/embed/${vid}?modestbranding=1&rel=0" allowfullscreen></iframe>
+                            </div>
+                            <div class="rec-video-info">
+                                <span class="rec-tag">${weakDomain}</span>
+                                <h4>Visual Explanation & Breakdown</h4>
+                                <p>Comprehensive review to eliminate common misconceptions.</p>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+
+            // Handle Profile Loading on Sidebar
+            const name = localStorage.getItem('maple_userName');
+            const gender = localStorage.getItem('maple_userGender');
+            const signinCard = document.getElementById('sidebarSigninCard');
+            
+            if (name && signinCard) {
+                let avatarUrl = `https://api.dicebear.com/7.x/avataaars/svg?seed=${name}&backgroundColor=c0aede`;
+                if (gender === 'Male') {
+                    avatarUrl = `https://api.dicebear.com/7.x/adventurer/svg?seed=${name}`;
+                } else if (gender === 'Female') {
+                    avatarUrl = `https://api.dicebear.com/7.x/adventurer/svg?seed=${name}123`;
+                }
+                
+                signinCard.innerHTML = `
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <img src="${avatarUrl}" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: #e5e7eb;">
+                        <div style="text-align: left;">
+                            <h4 style="margin:0; font-size: 14px; color: var(--text-main);">${name}</h4>
+                            <p style="margin:0; font-size: 12px; color: var(--text-muted);">Level 1 <i class="ph-fill ph-star" style="color: #FBBF24;"></i></p>
+                        </div>
+                    </div>
+                `;
+                signinCard.style.padding = '16px';
+                signinCard.style.justifyContent = 'flex-start';
+                signinCard.style.background = '#ffffff';
+                signinCard.style.border = '1px solid var(--border)';
+            } else if (signinCard) {
+                signinCard.style.display = 'none';
+            }
+        });
+    </script>
+</body>
+</html>

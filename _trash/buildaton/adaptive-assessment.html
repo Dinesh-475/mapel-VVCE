@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en" data-theme-mode="playful">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ADAPT — Gamified Adaptive Quiz & Diagnostic Challenge</title>
+
+  <!-- Phosphor Icons -->
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+  <!-- Core Claymorphism Design System -->
+  <link rel="stylesheet" href="clay-design-system.css">
+  <link rel="stylesheet" href="style.css">
+
+  <style>
+    /* ==========================================================================
+       GAMIFIED QUIZ SPECIALIZED STYLES
+       ========================================================================== */
+    body {
+      background-color: var(--clay-bg);
+      color: var(--clay-text-primary);
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      margin: 0;
+    }
+
+    /* Quiz Top Header */
+    .quiz-top-bar {
+      background: #FFFFFF;
+      border-bottom: 2px solid var(--clay-border);
+      padding: 14px 24px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .quiz-top-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    /* Screen Container */
+    .quiz-main-container {
+      flex: 1;
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 32px 20px 80px;
+      width: 100%;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    /* Views */
+    .quiz-view {
+      display: none;
+      animation: quizFadeIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+    .quiz-view.is-active {
+      display: block;
+    }
+
+    @keyframes quizFadeIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Domain Selection Grid */
+    .domains-clay-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 20px;
+      margin: 28px 0;
+    }
+
+    .domain-clay-card {
+      background: #FFFFFF;
+      border-radius: var(--clay-radius-xl);
+      padding: 24px;
+      border: 2.5px solid var(--clay-border);
+      box-shadow: var(--clay-shadow-md);
+      cursor: pointer;
+      text-align: center;
+      user-select: none;
+      transition: transform var(--clay-transition-spring), box-shadow var(--clay-transition-smooth), border-color var(--clay-transition-smooth);
+      position: relative;
+    }
+    .domain-clay-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--clay-shadow-lg);
+    }
+    .domain-clay-card:active {
+      transform: translateY(2px);
+    }
+    .domain-icon-circle {
+      width: 60px;
+      height: 60px;
+      border-radius: var(--clay-radius-lg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      margin: 0 auto 14px;
+      box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.85);
+    }
+
+    /* Active Question Card (One Question Per Screen) */
+    .question-screen-card {
+      background: #FFFFFF;
+      border-radius: var(--clay-radius-xl);
+      padding: 36px 32px;
+      border: 3px solid var(--clay-border);
+      box-shadow: var(--clay-shadow-lg);
+      position: relative;
+    }
+
+    .question-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 2px solid var(--clay-border);
+    }
+
+    .question-text-title {
+      font-size: 1.55rem;
+      font-weight: 800;
+      color: var(--clay-text-primary);
+      line-height: 1.4;
+      margin: 0 0 28px;
+      text-align: left;
+    }
+
+    /* Large Chunky Answer Cards Grid */
+    .answers-clay-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .answer-clay-card {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 18px 20px;
+      background: var(--clay-bg-alt);
+      border: 2.5px solid var(--clay-border);
+      border-radius: var(--clay-radius-lg);
+      box-shadow: 0 5px 0 #D5DFEB, 0 6px 14px rgba(37, 50, 74, 0.04);
+      cursor: pointer;
+      user-select: none;
+      transition: transform var(--clay-transition-spring), box-shadow var(--clay-transition-smooth), border-color var(--clay-transition-smooth), background-color var(--clay-transition-smooth);
+      position: relative;
+      text-align: left;
+    }
+    .answer-clay-card:hover:not(.is-disabled) {
+      transform: translateY(-3px);
+      border-color: var(--clay-blue);
+      box-shadow: 0 8px 0 #CBD5E1, 0 10px 18px rgba(37, 50, 74, 0.08);
+      background: #FFFFFF;
+    }
+    .answer-clay-card:active:not(.is-disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #CBD5E1;
+    }
+
+    .answer-letter-pill {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--clay-radius-pill);
+      background: #FFFFFF;
+      border: 2px solid var(--clay-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 1.05rem;
+      color: var(--clay-text-primary);
+      flex-shrink: 0;
+      box-shadow: 0 2px 0 var(--clay-border);
+    }
+    .answer-text-content {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--clay-text-primary);
+      flex: 1;
+      line-height: 1.35;
+    }
+
+    /* Correct Feedback State */
+    .answer-clay-card.is-correct {
+      background: var(--clay-green-light) !important;
+      border-color: var(--clay-green) !important;
+      box-shadow: 0 5px 0 var(--clay-green-dark), 0 8px 18px var(--clay-green-shadow) !important;
+    }
+    .answer-clay-card.is-correct .answer-letter-pill {
+      background: var(--clay-green);
+      color: white;
+      border-color: var(--clay-green-dark);
+    }
+
+    /* Encouraging Retry State */
+    .answer-clay-card.is-retry {
+      background: var(--clay-yellow-light) !important;
+      border-color: var(--clay-yellow) !important;
+      box-shadow: 0 5px 0 var(--clay-yellow-dark), 0 8px 18px var(--clay-yellow-shadow) !important;
+    }
+    .answer-clay-card.is-retry .answer-letter-pill {
+      background: var(--clay-yellow);
+      color: #4A3A00;
+      border-color: var(--clay-yellow-dark);
+    }
+
+    /* Feedback Drawer (Sliding bottom area for feedback & explanation) */
+    .quiz-feedback-drawer {
+      display: none;
+      padding: 20px 24px;
+      border-radius: var(--clay-radius-lg);
+      margin-top: 16px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      animation: feedbackPop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+    .quiz-feedback-drawer.is-correct-drawer {
+      display: flex;
+      background: var(--clay-green-light);
+      border: 2px solid rgba(88, 204, 118, 0.5);
+    }
+    .quiz-feedback-drawer.is-retry-drawer {
+      display: flex;
+      background: var(--clay-yellow-light);
+      border: 2px solid rgba(255, 215, 106, 0.6);
+    }
+
+    @keyframes feedbackPop {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Celebratory Summary Output */
+    .summary-card {
+      background: #FFFFFF;
+      border-radius: var(--clay-radius-xl);
+      padding: 44px 36px;
+      border: 3px solid var(--clay-border);
+      box-shadow: var(--clay-shadow-lg);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Screen Reader Live Announcer -->
+  <div id="clayA11yAnnouncer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- QUIZ TOP BAR -->
+  <header class="quiz-top-bar" role="banner">
+    <div class="quiz-top-inner">
+      <div style="display:flex; align-items:center; gap:12px;">
+        <a href="dyslexia-dashboard.html" class="clay-icon-btn clay-icon-btn--sm" title="Back to Dashboard" aria-label="Exit quiz to Dashboard">
+          <i class="ph-bold ph-arrow-left"></i>
+        </a>
+        <div>
+          <h1 style="font-size:1.25rem; font-weight:900; margin:0; line-height:1.1;">Adaptive Challenge</h1>
+          <span id="quizTopSubtitle" style="font-size:0.75rem; font-weight:700; color:var(--clay-green-accessible);">Personalized Pacing</span>
+        </div>
+      </div>
+
+      <!-- Top Progress Indicator (Active during questions) -->
+      <div id="topProgressWrap" style="flex:1; max-width:320px; display:none;" aria-label="Quiz Progress">
+        <div id="quizProgressBar" class="clay-progress-track" role="progressbar" aria-valuenow="20" aria-valuemin="0" aria-valuemax="100">
+          <div id="quizProgressFill" class="clay-progress-fill" style="width:20%;"></div>
+        </div>
+      </div>
+
+      <div id="quizAccessControls" style="display:flex; align-items:center; gap:8px;">
+        <button id="quizThemeToggle" class="clay-icon-btn clay-icon-btn--sm" onclick="toggleQuizTheme()" title="Toggle Playful / Calm Mode" aria-label="Toggle Playful or Calm Mode">
+          <i class="ph-bold ph-palette"></i>
+        </button>
+
+        <button id="quizFontToggle" class="clay-icon-btn clay-icon-btn--sm" onclick="toggleQuizFont()" title="Toggle OpenDyslexic Font" aria-label="Toggle OpenDyslexic Font">
+          <i class="ph-bold ph-text-aa"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="quiz-main-container">
+
+    <!-- ====================================================================
+         VIEW 1: DOMAIN SELECTION
+         ==================================================================== -->
+    <div id="domainSelectionView" class="quiz-view is-active" role="region" aria-labelledby="domainHeading">
+      <div style="text-align:center; margin-bottom:24px;">
+        <span class="clay-badge clay-badge--purple" style="margin-bottom:8px;"><i class="ph-fill ph-sparkle"></i> Zero Timer Pressure</span>
+        <h2 id="domainHeading" style="font-size:2.2rem; margin:0 0 8px;">Choose Your Challenge Domain</h2>
+        <p style="color:var(--clay-text-secondary); margin:0;">
+          Select a subject area to explore. Questions adjust to your natural pace!
+        </p>
+      </div>
+
+      <div class="domains-clay-grid">
+        <!-- Science -->
+        <div class="domain-clay-card" onclick="startAdaptiveQuiz('Science')">
+          <div class="domain-icon-circle" style="background:var(--clay-green-light); color:var(--clay-green-accessible); border:2px solid rgba(88,204,118,0.4);">
+            <i class="ph-fill ph-flask"></i>
+          </div>
+          <h3 style="margin:0 0 4px;">Science & Nature</h3>
+          <p style="margin:0; font-size:0.85rem; color:var(--clay-text-muted);">Ecosystems, plants, space & energy</p>
+        </div>
+
+        <!-- General Learning -->
+        <div class="domain-clay-card" onclick="startAdaptiveQuiz('General Learning')">
+          <div class="domain-icon-circle" style="background:var(--clay-blue-light); color:var(--clay-blue-accessible); border:2px solid rgba(117,200,247,0.4);">
+            <i class="ph-fill ph-globe"></i>
+          </div>
+          <h3 style="margin:0 0 4px;">General Exploration</h3>
+          <p style="margin:0; font-size:0.85rem; color:var(--clay-text-muted);">Daily reasoning, observation & logic</p>
+        </div>
+
+        <!-- Creative Skills -->
+        <div class="domain-clay-card" onclick="startAdaptiveQuiz('Creative Skills')">
+          <div class="domain-icon-circle" style="background:var(--clay-purple-light); color:var(--clay-purple-accessible); border:2px solid rgba(184,162,255,0.4);">
+            <i class="ph-fill ph-palette"></i>
+          </div>
+          <h3 style="margin:0 0 4px;">Creative Thinking</h3>
+          <p style="margin:0; font-size:0.85rem; color:var(--clay-text-muted);">Visual patterns & imaginative ideas</p>
+        </div>
+
+        <!-- KCET Pattern Math -->
+        <div class="domain-clay-card" onclick="startAdaptiveQuiz('KCET')">
+          <div class="domain-icon-circle" style="background:var(--clay-yellow-light); color:var(--clay-yellow-accessible); border:2px solid rgba(255,215,106,0.5);">
+            <i class="ph-fill ph-calculator"></i>
+          </div>
+          <h3 style="margin:0 0 4px;">Pattern Math</h3>
+          <p style="margin:0; font-size:0.85rem; color:var(--clay-text-muted);">Pattern discovery & visual elimination</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====================================================================
+         VIEW 2: ONE QUESTION PER SCREEN
+         ==================================================================== -->
+    <div id="questionScreenView" class="quiz-view" role="region" aria-labelledby="activeQuestionTitle">
+      <div class="question-screen-card">
+        <div class="question-card-top">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span id="activeDomainBadge" class="clay-badge clay-badge--blue">
+              <i class="ph-fill ph-brain"></i> Science
+            </span>
+            <span id="questionStepBadge" class="clay-badge clay-badge--purple">
+              Question 1 of 5
+            </span>
+          </div>
+
+          <!-- Small ADDI Mascot Reaction Widget -->
+          <div id="quizAddiReactionBox" style="width:50px; height:50px; display:flex; align-items:center; justify-content:center;"></div>
+        </div>
+
+        <!-- Question Title -->
+        <h2 id="activeQuestionTitle" class="question-text-title">
+          If a plant is placed in complete darkness, what is the most likely observation?
+        </h2>
+
+        <!-- Large Answer Cards -->
+        <div id="answersGrid" class="answers-clay-grid" role="radiogroup" aria-label="Answer options">
+          <!-- Dynamically populated -->
+        </div>
+
+        <!-- Immediate Answer Feedback & Explanation Drawer -->
+        <div id="quizFeedbackDrawer" class="quiz-feedback-drawer" role="alert">
+          <div style="display:flex; align-items:center; gap:12px;">
+            <div id="feedbackIconBox" style="font-size:2rem;"></div>
+            <div>
+              <h4 id="feedbackTitleText" style="margin:0 0 2px; font-size:1.1rem;">Brilliant!</h4>
+              <p id="feedbackExplanationText" style="margin:0; font-size:0.9rem; max-width:520px; line-height:1.4;">
+                Explanation goes here.
+              </p>
+            </div>
+          </div>
+
+          <div id="feedbackActionBtns" style="display:flex; gap:8px;">
+            <button id="retryBtn" class="clay-btn clay-btn--sm clay-btn--secondary" onclick="retryActiveQuestion()" style="display:none;">
+              <i class="ph-bold ph-arrow-counter-clockwise"></i> Retry
+            </button>
+            <button id="nextQuestionBtn" class="clay-btn clay-btn--sm clay-btn--primary" onclick="proceedToNextQuestion()">
+              Continue <i class="ph-bold ph-arrow-right"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====================================================================
+         VIEW 3: CELEBRATORY SUMMARY & PROFILE
+         ==================================================================== -->
+    <div id="quizSummaryView" class="quiz-view" role="region" aria-labelledby="summaryTitle">
+      <div class="summary-card">
+        <div id="summaryMascotBox" style="margin:0 auto 16px; width:130px; height:130px;"></div>
+        
+        <span class="clay-badge clay-badge--green" style="margin-bottom:12px;">
+          <i class="ph-fill ph-trophy"></i> Challenge Completed!
+        </span>
+
+        <h2 id="summaryTitle" style="font-size:2.2rem; margin:0 0 8px;">Wonderful Effort!</h2>
+        <p style="color:var(--clay-text-secondary); max-width:480px; margin:0 auto 28px;">
+          You completed all questions without timer pressure. Here is your personalized learning profile:
+        </p>
+
+        <!-- Stats & Star Rewards -->
+        <div style="display:flex; justify-content:center; gap:20px; flex-wrap:wrap; margin-bottom:28px;">
+          <div class="clay-card clay-card--yellow" style="padding:16px 24px; min-width:140px;">
+            <span style="font-size:2rem; font-weight:900; color:var(--clay-yellow-accessible);" id="summaryStarsTotal">+100</span>
+            <div style="font-size:0.85rem; font-weight:700; color:var(--clay-text-muted);">Stars Earned ⭐</div>
+          </div>
+
+          <div class="clay-card clay-card--green" style="padding:16px 24px; min-width:140px;">
+            <span style="font-size:2rem; font-weight:900; color:var(--clay-green-accessible);" id="summaryCorrectCount">5 / 5</span>
+            <div style="font-size:0.85rem; font-weight:700; color:var(--clay-text-muted);">Completed</div>
+          </div>
+
+          <div class="clay-card clay-card--purple" style="padding:16px 24px; min-width:140px;">
+            <span style="font-size:1.4rem; font-weight:900; color:var(--clay-purple-accessible);" id="summaryProfileTitle">Visual Explorer</span>
+            <div style="font-size:0.85rem; font-weight:700; color:var(--clay-text-muted);">Learning Style</div>
+          </div>
+        </div>
+
+        <!-- Action CTAs -->
+        <div style="display:flex; justify-content:center; gap:16px; flex-wrap:wrap;">
+          <a href="dyslexia-dashboard.html" class="clay-btn clay-btn--primary clay-btn--lg">
+            <i class="ph-bold ph-house"></i> Back to Dashboard
+          </a>
+          <button class="clay-btn clay-btn--secondary clay-btn--lg" onclick="startAdaptiveQuiz(activeDomain)">
+            <i class="ph-bold ph-arrow-counter-clockwise"></i> Try Another Round
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Core Modules -->
+  <script src="mascot-addi.js"></script>
+  <script src="clay-components.js"></script>
+  <script src="clay-microinteractions.js"></script>
+  <script src="../shared/api-client.js"></script>
+  <script src="adaptive-engine.js"></script>
+  <script src="global-profile.js"></script>
+
+  <script>
+    let activeDomain = 'Science';
+    let currentQuestions = [];
+    let currentQIndex = 0;
+    let earnedStarsSession = 0;
+    let correctAnswersCount = 0;
+    let isQuestionAnswered = false;
+
+    document.addEventListener('DOMContentLoaded', () => {
+      // Initialize ADDI in reaction box
+      setQuizAddiEmotion('think');
+
+      // Mount ADDI companion floating buddy
+      AddiCompanion.mount({ position: 'bottom-right' });
+
+      // Add sound toggle to header
+      const topControls = document.getElementById('quizAccessControls');
+      if (topControls) {
+        ClaySoundToggle.create(topControls);
+      }
+    });
+
+    function setQuizAddiEmotion(emotion) {
+      const box = document.getElementById('quizAddiReactionBox');
+      if (box) {
+        box.innerHTML = AddiMascot.render(emotion, { size: 50, isDecorative: true });
+      }
+    }
+
+    // Start Quiz for Selected Domain
+    function startAdaptiveQuiz(domainName) {
+      activeDomain = domainName;
+      earnedStarsSession = 0;
+      correctAnswersCount = 0;
+      currentQIndex = 0;
+
+      // Start Behavior Tracking silently
+      if (typeof BehaviorTracker !== 'undefined') {
+        BehaviorTracker.startSession();
+      }
+
+      // Generate randomized questions from adaptive-engine.js pool
+      const pool = DomainData[domainName] ? DomainData[domainName].templates : DomainData['Science'].templates;
+      currentQuestions = pool.slice(0, 5); // 5 focused questions per round
+      if (currentQuestions.length < 5) {
+        currentQuestions = currentQuestions.concat(DomainData['General Learning'].templates.slice(0, 5 - currentQuestions.length));
+      }
+
+      // Switch to Question Screen View
+      document.getElementById('domainSelectionView').classList.remove('is-active');
+      document.getElementById('quizSummaryView').classList.remove('is-active');
+      document.getElementById('questionScreenView').classList.add('is-active');
+      document.getElementById('topProgressWrap').style.display = 'block';
+
+      renderCurrentQuestion();
+    }
+
+    // Render One Question on Screen
+    function renderCurrentQuestion() {
+      isQuestionAnswered = false;
+      const qData = currentQuestions[currentQIndex];
+      const totalQ = currentQuestions.length;
+
+      // Top Progress
+      const percent = Math.round(((currentQIndex + 1) / totalQ) * 100);
+      document.getElementById('quizProgressFill').style.width = `${percent}%`;
+      document.getElementById('quizProgressBar').setAttribute('aria-valuenow', percent);
+
+      // Labels
+      document.getElementById('activeDomainBadge').innerHTML = `<i class="ph-fill ph-brain"></i> ${activeDomain}`;
+      document.getElementById('questionStepBadge').textContent = `Question ${currentQIndex + 1} of ${totalQ}`;
+      document.getElementById('activeQuestionTitle').textContent = qData.q.replace('{subject}', 'plant biology');
+
+      // Reset ADDI to curious thinking
+      setQuizAddiEmotion('think');
+
+      // Hide Feedback Drawer
+      const drawer = document.getElementById('quizFeedbackDrawer');
+      drawer.className = 'quiz-feedback-drawer';
+      drawer.style.display = 'none';
+
+      // Start question timer silently for pacing profile
+      if (typeof BehaviorTracker !== 'undefined') {
+        BehaviorTracker.startQuestion();
+      }
+
+      // Render Large Chunky Answer Cards
+      const letters = ['A', 'B', 'C', 'D'];
+      const grid = document.getElementById('answersGrid');
+      grid.innerHTML = '';
+
+      qData.options.forEach((optText, idx) => {
+        const letter = letters[idx] || (idx + 1);
+        const card = document.createElement('div');
+        card.className = 'answer-clay-card';
+        card.tabIndex = 0;
+        card.setAttribute('role', 'radio');
+        card.setAttribute('aria-checked', 'false');
+        card.innerHTML = `
+          <div class="answer-letter-pill">${letter}</div>
+          <div class="answer-text-content">${optText}</div>
+        `;
+
+        card.addEventListener('click', () => handleOptionSelection(card, optText, qData));
+        card.addEventListener('keydown', (e) => {
+          if (e.key === ' ' || e.key === 'Enter') {
+            e.preventDefault();
+            handleOptionSelection(card, optText, qData);
+          }
+        });
+
+        grid.appendChild(card);
+      });
+
+      ClayUI.announceA11y(`Question ${currentQIndex + 1} of ${totalQ}: ${qData.q}`);
+    }
+
+    // Immediate Answer Feedback
+    function handleOptionSelection(cardEl, selectedOption, qData) {
+      if (isQuestionAnswered) return;
+      isQuestionAnswered = true;
+
+      // Record pacing silently in BehaviorTracker
+      if (typeof BehaviorTracker !== 'undefined') {
+        BehaviorTracker.recordAnswer();
+      }
+
+      const isCorrect = selectedOption.trim() === qData.correct.trim();
+      const drawer = document.getElementById('quizFeedbackDrawer');
+      const iconBox = document.getElementById('feedbackIconBox');
+      const titleText = document.getElementById('feedbackTitleText');
+      const expText = document.getElementById('feedbackExplanationText');
+      const retryBtn = document.getElementById('retryBtn');
+
+      if (isCorrect) {
+        cardEl.classList.add('is-correct');
+        drawer.className = 'quiz-feedback-drawer is-correct-drawer';
+        drawer.style.display = 'flex';
+        iconBox.innerHTML = '<span style="color:var(--clay-green-accessible);">🎉</span>';
+        titleText.textContent = "Brilliant Thinking!";
+        expText.textContent = qData.explanation;
+        retryBtn.style.display = 'none';
+
+        earnedStarsSession += 20;
+        correctAnswersCount++;
+
+        // Cheering ADDI!
+        setQuizAddiEmotion('cheer');
+        ClayUI.announceA11y('Correct answer! +20 Stars earned.');
+
+        // Microinteraction: Success Audio & Confetti Burst
+        if (typeof ClayAudio !== 'undefined') ClayAudio.play('success');
+        if (typeof ClayConfetti !== 'undefined') {
+          const rect = cardEl.getBoundingClientRect();
+          ClayConfetti.burst(rect.left + rect.width / 2, rect.top + rect.height / 2, { count: 35 });
+        }
+      } else {
+        cardEl.classList.add('is-retry');
+        drawer.className = 'quiz-feedback-drawer is-retry-drawer';
+        drawer.style.display = 'flex';
+        iconBox.innerHTML = '<span style="color:var(--clay-yellow-accessible);">💡</span>';
+        titleText.textContent = "Good try! Here is a helpful hint:";
+        expText.textContent = qData.explanation;
+        retryBtn.style.display = 'inline-flex';
+
+        // Supportive gentle ADDI!
+        setQuizAddiEmotion('support');
+        ClayUI.announceA11y('Not quite. Review the hint and retry if you want!');
+
+        // Microinteraction: Gentle Hint Audio (No harsh buzzers!)
+        if (typeof ClayAudio !== 'undefined') ClayAudio.play('hint');
+      }
+    }
+
+    function retryActiveQuestion() {
+      renderCurrentQuestion();
+    }
+
+    function proceedToNextQuestion() {
+      currentQIndex++;
+      if (currentQIndex < currentQuestions.length) {
+        renderCurrentQuestion();
+      } else {
+        finishAdaptiveQuiz();
+      }
+    }
+
+    // Finish Quiz & Show Summary
+    function finishAdaptiveQuiz() {
+      document.getElementById('questionScreenView').classList.remove('is-active');
+      document.getElementById('topProgressWrap').style.display = 'none';
+      document.getElementById('quizSummaryView').classList.add('is-active');
+
+      // ADDI Celebration Mascot
+      document.getElementById('summaryMascotBox').innerHTML = AddiMascot.render('celebration', { size: 140, label: 'ADDI celebrating challenge complete!' });
+
+      // Microinteraction: Fanfare Chime & Confetti Celebration
+      if (typeof ClayAudio !== 'undefined') ClayAudio.play('chime');
+      if (typeof ClayConfetti !== 'undefined') ClayConfetti.celebrate();
+
+      // Calculate profile
+      let profileResult = { title: 'Visual Explorer' };
+      if (typeof BehaviorTracker !== 'undefined') {
+        profileResult = BehaviorTracker.analyzeProfile();
+      }
+
+      document.getElementById('summaryStarsTotal').textContent = `+${earnedStarsSession}`;
+      document.getElementById('summaryCorrectCount').textContent = `${correctAnswersCount} / ${currentQuestions.length}`;
+      document.getElementById('summaryProfileTitle').textContent = profileResult.title;
+
+      // Persist Stars in LocalStorage
+      const prevStars = parseInt(localStorage.getItem('adapt_user_stars') || '120', 10);
+      localStorage.setItem('adapt_user_stars', (prevStars + earnedStarsSession).toString());
+
+      ClayUI.announceA11y(`Challenge complete! You earned ${earnedStarsSession} stars.`);
+    }
+
+    // Theme & Font Toggles
+    function toggleQuizTheme() {
+      const current = document.documentElement.getAttribute('data-theme-mode') || 'playful';
+      const next = current === 'playful' ? 'calm' : 'playful';
+      ClayUI.setThemeMode(next);
+    }
+
+    function toggleQuizFont() {
+      const isDyslexic = document.body.classList.contains('dyslexia-mode');
+      ClayUI.setDyslexiaFont(!isDyslexic);
+    }
+  </script>
+</body>
+</html>

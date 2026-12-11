@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maple AI - Speed</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        :root {
+            --bg-main: #f8fafc; --bg-card: #ffffff; --text-main: #0f172a; --text-muted: #64748b;
+            --primary: #7e41fa; --primary-light: rgba(126, 65, 250, 0.1); --border: #e2e8f0;
+        }
+
+        body { margin: 0; font-family: 'Outfit', sans-serif; background: var(--bg-main); display: flex; height: 100vh; overflow: hidden; }
+
+        .sidebar { width: 260px; background: var(--bg-card); border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 24px; }
+        .sidebar-header { font-size: 28px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 40px; background: linear-gradient(90deg, #06b6d4 0%, #3b82f6 50%, #d946ef 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .nav-section { font-size: 11px; font-weight: 600; color: var(--text-muted); margin: 20px 0 8px 14px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .sidebar-nav { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+        .sidebar-nav::-webkit-scrollbar { width: 4px; }
+        .sidebar-nav::-webkit-scrollbar-thumb { background-color: var(--border); border-radius: 4px; }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 14px; color: var(--text-main); text-decoration: none; border-radius: 10px; font-size: 13.5px; font-weight: 500; transition: all 0.2s; }
+        .nav-item:hover { background-color: #f1f5f9; }
+        .nav-item.active { background-color: var(--primary-light); color: var(--primary); }
+        .nav-item i { font-size: 18px; color: var(--text-muted); }
+        .nav-item.active i { color: var(--primary); }
+        .signin-card { margin: 12px 0; padding: 16px; border-radius: 12px; border: 1px dashed rgba(147,51,234,0.25); text-align: left; background: #fff; }
+        
+        .main-content { flex: 1; padding: 40px 60px; overflow-y: auto; }
+        .page-header { margin-bottom: 40px; }
+        .page-header h1 { font-size: 32px; margin: 0 0 8px 0; color: var(--text-main); display: flex; align-items: center; gap: 12px; }
+        .page-header p { color: var(--text-muted); margin: 0; font-size: 16px; }
+
+        .tempo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+        .card { background: var(--bg-card); border-radius: 20px; padding: 24px; border: 1px solid var(--border); box-shadow: 0 10px 30px -10px rgba(0,0,0,0.05); }
+
+        .tempo-ring-container { position: relative; height: 200px; display: flex; align-items: center; justify-content: center; margin-bottom: 20px; }
+        .tempo-ring { width: 160px; height: 160px; border-radius: 50%; border: 10px solid var(--primary-light); border-top-color: var(--primary); border-right-color: var(--primary); animation: pulseSpin 3s cubic-bezier(0.68, -0.55, 0.265, 1.55) infinite; position: absolute; }
+        .tempo-score { text-align: center; position: relative; z-index: 10; }
+        .tempo-score h2 { margin: 0; font-size: 42px; color: var(--text-main); }
+        .tempo-score p { margin: 0; font-size: 14px; font-weight: 600; color: var(--primary); text-transform: uppercase; }
+        @keyframes pulseSpin { 0% { transform: rotate(0deg) scale(1); } 50% { transform: rotate(180deg) scale(1.05); } 100% { transform: rotate(360deg) scale(1); } }
+
+        .speed-area { display: flex; align-items: flex-start; gap: 16px; padding: 16px; border-radius: 12px; background: var(--bg-main); border: 1px solid var(--border); margin-bottom: 12px; }
+        .speed-icon { width: 40px; height: 40px; border-radius: 10px; background: white; display: flex; align-items: center; justify-content: center; font-size: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+        .speed-info h4 { margin: 0 0 4px 0; font-size: 15px; color: var(--text-main); }
+        .speed-info p { margin: 0; font-size: 13px; color: var(--text-muted); line-height: 1.4; }
+
+        .empty-cta { text-align: center; padding: 60px 20px; grid-column: 1 / -1; }
+        .empty-cta i { font-size: 48px; color: var(--primary); margin-bottom: 16px; }
+        .empty-cta h3 { margin: 0 0 8px 0; font-size: 20px; }
+        .empty-cta p { color: var(--text-muted); margin: 0 0 20px 0; }
+        .empty-cta a { display: inline-block; padding: 10px 24px; background: var(--primary); color: white; border-radius: 10px; text-decoration: none; font-weight: 600; }
+
+    </style>
+    <script src="global-profile.js"></script>
+    <script src="maple-analytics.js"></script>
+    <script src="maple-global-ui.js"></script>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <i class="ph-fill ph-sparkle" style="color: var(--primary);"></i> Maple AI
+        </div>
+        <div class="sidebar-nav">
+            <a href="index.html" class="nav-item"><i class="ph ph-squares-four"></i> Dashboard</a>
+            <a href="adaptive-assessment.html" class="nav-item"><i class="ph ph-clipboard-text"></i> Test</a>
+            <a href="mistakes.html" class="nav-item"><i class="ph ph-warning-circle"></i> Mistakes</a>
+            
+            <div class="nav-section">Behavioral AI</div>
+            <a href="speed.html" class="nav-item active"><i class="ph ph-lightning"></i> Speed</a>
+            <a href="frequent-visits.html" class="nav-item"><i class="ph ph-chart-line-up"></i> Frequent Visits</a>
+            <a href="focus.html" class="nav-item"><i class="ph ph-target"></i> Focus</a>
+            <a href="performance.html" class="nav-item"><i class="ph ph-trend-up"></i> Performance DNA</a>
+
+            <div class="signin-card" id="sidebarSigninCard">
+                <p style="font-size: 12px; color: var(--text-muted); margin:0;">Profile Loading...</p>
+            </div>
+
+            <a href="dyslexia-dashboard.html" class="nav-item"><i class="ph ph-text-aa"></i> Dyslexia Mode</a>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="page-header">
+            <h1><i class="ph-fill ph-lightning" style="color: #f59e0b;"></i> Learning Tempo</h1>
+            <p>Real-time speed analysis derived from your actual test response times.</p>
+        </div>
+
+        <div class="tempo-grid" id="speedDashboard">
+            <!-- Populated by JS from real data -->
+        </div>
+    </div>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const container = document.getElementById('speedDashboard');
+            const data = MapleAnalytics.computeSpeedInsights();
+
+            if (!data || data.totalQuestions === 0) {
+                container.innerHTML = `
+                    <div class="empty-cta">
+                        <i class="ph-fill ph-lightning"></i>
+                        <h3>No Speed Data Yet</h3>
+                        <p>Complete at least one Adaptive Test to see your real Learning Tempo analysis.</p>
+                        <a href="adaptive-assessment.html">Take a Test</a>
+                    </div>
+                `;
+                return;
+            }
+
+            // Tempo classification
+            let tempoLabel = 'Medium';
+            let tempoClass = 'var(--primary)';
+            if (data.avgResponseTimeSec < 5) { tempoLabel = 'Fast'; tempoClass = '#10b981'; }
+            else if (data.avgResponseTimeSec > 12) { tempoLabel = 'Slow'; tempoClass = '#f59e0b'; }
+
+            // Build the dashboard
+            container.innerHTML = `
+                <div class="card">
+                    <h3 style="margin: 0 0 20px 0; text-align: center;">Adaptive Tempo Ring</h3>
+                    <div class="tempo-ring-container">
+                        <div class="tempo-ring" style="border-top-color: ${tempoClass}; border-right-color: ${tempoClass};"></div>
+                        <div class="tempo-score">
+                            <h2>${tempoLabel}</h2>
+                            <p>${data.avgResponseTimeSec}s avg</p>
+                        </div>
+                    </div>
+                    <p style="text-align: center; color: var(--text-muted); font-size: 14px; margin: 0;">Based on ${data.totalQuestions} real question responses across ${data.sessionSpeeds.length} sessions.</p>
+                </div>
+
+                <div class="card">
+                    <h3 style="margin: 0 0 20px 0;"><i class="ph-fill ph-activity"></i> Speed Diagnosis</h3>
+                    
+                    <div class="speed-area" style="border-left: 4px solid #10b981;">
+                        <div class="speed-icon" style="color: #10b981;"><i class="ph-bold ph-rocket-launch"></i></div>
+                        <div class="speed-info">
+                            <h4>Fastest Domain: ${data.fastestDomain}</h4>
+                            <p>Average response time of ${data.domainSpeeds[data.fastestDomain]}s per question.</p>
+                        </div>
+                    </div>
+
+                    <div class="speed-area" style="border-left: 4px solid #ef4444;">
+                        <div class="speed-icon" style="color: #ef4444;"><i class="ph-bold ph-hourglass-low"></i></div>
+                        <div class="speed-info">
+                            <h4>Slowest Domain: ${data.slowestDomain}</h4>
+                            <p>Average response time of ${data.domainSpeeds[data.slowestDomain]}s per question.</p>
+                        </div>
+                    </div>
+
+                    ${data.fastestDomain !== data.slowestDomain ? `
+                    <div style="background: linear-gradient(135deg, rgba(126,65,250,0.1), rgba(14,165,233,0.1)); border-left: 4px solid var(--primary); padding: 14px; border-radius: 12px; margin-top: 12px;">
+                        <p style="margin: 0; font-size: 13px; color: var(--text-main);"><b>AI Insight:</b> You respond ${(data.domainSpeeds[data.slowestDomain] - data.domainSpeeds[data.fastestDomain]).toFixed(1)}s slower in ${data.slowestDomain} than ${data.fastestDomain}. Consider more visual practice for slower domains.</p>
+                    </div>
+                    ` : ''}
+                </div>
+
+                <div class="card" style="grid-column: 1 / -1;">
+                    <h3 style="margin: 0 0 20px 0;"><i class="ph-fill ph-chart-bar"></i> Response Timeline (Avg Sec per Session)</h3>
+                    <div style="height: 250px; width: 100%;">
+                        <canvas id="tempoChart"></canvas>
+                    </div>
+                </div>
+            `;
+
+            // Render chart with real session data
+            const ctx = document.getElementById('tempoChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: data.sessionSpeeds.map((s, i) => s.domain + ' #' + (i + 1)),
+                    datasets: [{
+                        label: 'Seconds per Question',
+                        data: data.sessionSpeeds.map(s => s.avgSec),
+                        backgroundColor: data.sessionSpeeds.map(s => s.avgSec > 12 ? 'rgba(239, 68, 68, 0.8)' : 'rgba(126, 65, 250, 0.8)'),
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true, title: { display: true, text: 'Seconds' } } }
+                }
+            });
+        });
+    </script>
+</body>
+</html>

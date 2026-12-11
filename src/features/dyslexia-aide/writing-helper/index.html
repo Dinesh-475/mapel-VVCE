@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f7ff">
+  <title>Writing Helper | Maple</title>
+  <style>
+    :root { color-scheme: light; --page:#f8f7ff; --surface:#fff; --ink:#26213a; --muted:#6b6680; --line:#e6e2f0; --purple:#773ff2; --purple-soft:#f0ebff; --green:#178454; --shadow:0 18px 48px rgba(40,29,76,.09); }
+    * { box-sizing:border-box; }
+    body { min-height:100vh; margin:0; color:var(--ink); background:radial-gradient(ellipse at 45% -20%,#eee7ff 0,var(--page) 58%); font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    button,textarea { font:inherit; }
+    button:focus-visible,textarea:focus-visible,a:focus-visible { outline:3px solid #ab93ff; outline-offset:3px; }
+    .shell { width:min(920px,calc(100% - 36px)); margin:0 auto; padding:28px 0 52px; }
+    .topbar { display:flex; align-items:center; justify-content:space-between; gap:20px; margin-bottom:32px; }
+    .brand { display:flex; align-items:center; gap:12px; color:var(--ink); font-weight:780; text-decoration:none; letter-spacing:-.02em; }
+    .brand-mark { display:grid; width:38px; height:38px; place-items:center; border-radius:12px; color:var(--purple); background:var(--purple-soft); font-size:20px; }
+    .topbar nav { display:flex; flex-wrap:wrap; gap:10px; }
+    .topbar nav a { padding:10px 14px; border:1px solid var(--line); border-radius:999px; color:var(--ink); background:rgba(255,255,255,.74); font-size:14px; text-decoration:none; }
+    .eyebrow { margin:0 0 10px; color:var(--purple); font-size:12px; font-weight:800; letter-spacing:.13em; text-transform:uppercase; }
+    h1 { margin:0; font-size:clamp(32px,5vw,46px); line-height:1.08; letter-spacing:-.045em; }
+    .intro { max-width:650px; margin:13px 0 25px; color:var(--muted); font-size:16px; line-height:1.65; }
+    .workspace { padding:clamp(20px,4vw,34px); border:1px solid rgba(230,226,240,.85); border-radius:28px; background:var(--surface); box-shadow:var(--shadow); }
+    .label-row { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:9px; }
+    label { font-size:14px; font-weight:750; }
+    #wordStats { color:var(--muted); font-size:12px; }
+    textarea { display:block; width:100%; min-height:280px; resize:vertical; padding:18px; border:1px solid var(--line); border-radius:17px; background:#fdfcff; color:var(--ink); font-size:16px; line-height:1.7; }
+    textarea::placeholder { color:#89849a; }
+    .actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:18px; }
+    .actions button { min-height:43px; padding:0 16px; border:1px solid var(--line); border-radius:12px; background:#fff; color:var(--ink); font-weight:700; cursor:pointer; }
+    .actions button:hover:not(:disabled) { background:#f8f6ff; }
+    .actions button:disabled { cursor:not-allowed; opacity:.48; }
+    .actions .primary { border-color:var(--purple); background:var(--purple); color:#fff; }
+    #feedback { margin-top:24px; }
+    #feedback h2 { margin:0 0 12px; font-size:17px; }
+    #suggestions { display:grid; gap:9px; }
+    .suggestion { padding:13px 15px; border:1px solid var(--line); border-radius:13px; background:#fdfcff; color:var(--muted); font-size:14px; line-height:1.5; }
+    #helperStatus { min-height:24px; margin:15px 0 0; color:var(--muted); font-size:13px; }
+    .privacy { margin:20px 0 0; color:var(--muted); font-size:13px; line-height:1.5; }
+    @media(max-width:650px) { .shell { width:calc(100% - 24px); padding-top:16px; } .topbar { align-items:flex-start; flex-direction:column; margin-bottom:24px; } .workspace { border-radius:22px; } textarea { min-height:210px; } }
+    @media(prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto!important; transition-duration:.01ms!important; } }
+  </style>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=OpenDyslexic:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../shared/sidebar.css">
+    <script defer src="../shared/sidebar.js"></script>
+</head>
+<body class="dyslexia-layout">
+  <aside class="dyslexia-sidebar" data-dyslexia-sidebar aria-label="DyslexiAide navigation"></aside>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="/home" aria-label="Maple home"><span class="brand-mark" aria-hidden="true">✎</span><span>Maple <span style="color:var(--muted);font-weight:550">Study Studio</span></span></a>
+      <nav aria-label="Learning tools"><a href="/read">Reading Assistant</a><a href="/speak">Text to Speech</a></nav>
+    </header>
+    <section aria-labelledby="pageTitle">
+      <p class="eyebrow">Plan, polish, and review</p>
+      <h1 id="pageTitle">Writing Helper</h1>
+      <p class="intro">Write a draft and get a few simple checks. Your browser's spellcheck works as you type. The draft stays on this device and is not saved.</p>
+    </section>
+    <section class="workspace" aria-label="Writing workspace">
+      <div class="label-row"><label for="draft">Your draft</label><span id="wordStats" aria-live="polite">0 words · 0 characters</span></div>
+      <textarea id="draft" spellcheck="true" placeholder="Start writing here. You can also paste a draft to review it…"></textarea>
+      <div class="actions" aria-label="Writing tools">
+        <button class="primary" id="checkButton" type="button">Check draft</button>
+        <button id="spacingButton" type="button">Clean extra spaces</button>
+        <button id="undoButton" type="button" disabled>Undo cleanup</button>
+        <button id="downloadButton" type="button" disabled>Download draft</button>
+        <button id="clearButton" type="button">Clear draft</button>
+      </div>
+      <section id="feedback" aria-labelledby="feedbackTitle">
+        <h2 id="feedbackTitle">Writing check</h2>
+        <div id="suggestions" aria-live="polite"><div class="suggestion">Type a draft, then select “Check draft” for simple writing tips.</div></div>
+      </section>
+      <p id="helperStatus" role="status" aria-live="polite"></p>
+      <p class="privacy">Checks are basic writing hints, not a full grammar checker. The browser's own spellcheck can also flag possible spelling mistakes.</p>
+    </section>
+  </main>
+  <script>
+    (() => {
+      const draft = document.getElementById('draft');
+      const wordStats = document.getElementById('wordStats');
+      const suggestions = document.getElementById('suggestions');
+      const helperStatus = document.getElementById('helperStatus');
+      const undoButton = document.getElementById('undoButton');
+      const downloadButton = document.getElementById('downloadButton');
+      let undoText = null;
+
+      function updateStats() {
+        const value = draft.value;
+        const words = value.trim() ? value.trim().split(/\s+/u).length : 0;
+        wordStats.textContent = `${words.toLocaleString()} words · ${value.length.toLocaleString()} characters`;
+        downloadButton.disabled = !value.trim();
+      }
+
+      function showSuggestions(messages) {
+        suggestions.replaceChildren();
+        for (const message of messages) {
+          const item = document.createElement('div');
+          item.className = 'suggestion';
+          item.textContent = message;
+          suggestions.appendChild(item);
+        }
+      }
+
+      document.getElementById('checkButton').addEventListener('click', () => {
+        const text = draft.value.trim();
+        if (!text) {
+          showSuggestions(['Add a draft first, then run the writing check.']);
+          helperStatus.textContent = 'The draft is empty.';
+          draft.focus();
+          return;
+        }
+
+        const tips = [];
+        const repeatedWords = [...text.matchAll(/\b([\p{L}\p{N}']+)\s+\1\b/giu)];
+        if (repeatedWords.length) {
+          const examples = [...new Set(repeatedWords.map(match => match[0]))].slice(0, 3);
+          tips.push(`Repeated word${repeatedWords.length > 1 ? 's' : ''} spotted: ${examples.join(', ')}. Check whether you meant to type them twice.`);
+        }
+
+        const sentences = text.split(/(?<=[.!?])\s+|\n+/u).filter(Boolean);
+        const longSentences = sentences.filter(sentence => sentence.trim().split(/\s+/u).length > 25);
+        if (longSentences.length) tips.push(`${longSentences.length} sentence${longSentences.length > 1 ? 's are' : ' is'} longer than 25 words. Splitting a long sentence can make it easier to read.`);
+
+        if (!/[.!?…]["'”’)}\]]*$/u.test(text)) tips.push('The draft does not end with a period, question mark, or exclamation mark. Add punctuation if this is a complete passage.');
+
+        showSuggestions(tips.length ? tips : ['No repeated words or very long sentences found. Read it once more and check any spellcheck marks.']);
+        helperStatus.textContent = 'Writing check complete.';
+      });
+
+      document.getElementById('spacingButton').addEventListener('click', () => {
+        const cleaned = draft.value
+          .replace(/[\t ]{2,}/gu, ' ')
+          .replace(/[\t ]+([,;.!?])/gu, '$1')
+          .replace(/([,;!?])(?=\S)/gu, '$1 ');
+        if (cleaned === draft.value) {
+          helperStatus.textContent = 'No extra spaces needed fixing.';
+          return;
+        }
+        undoText = draft.value;
+        draft.value = cleaned;
+        undoButton.disabled = false;
+        updateStats();
+        helperStatus.textContent = 'Extra spaces cleaned. You can undo this change.';
+      });
+
+      undoButton.addEventListener('click', () => {
+        if (undoText === null) return;
+        draft.value = undoText;
+        undoText = null;
+        undoButton.disabled = true;
+        updateStats();
+        helperStatus.textContent = 'The cleanup was undone.';
+        draft.focus();
+      });
+
+      document.getElementById('downloadButton').addEventListener('click', () => {
+        if (!draft.value.trim()) return;
+        const url = URL.createObjectURL(new Blob([draft.value], { type: 'text/plain;charset=utf-8' }));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'maple-writing-draft.txt';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        helperStatus.textContent = 'Draft downloaded to your device.';
+      });
+
+      document.getElementById('clearButton').addEventListener('click', () => {
+        if (!draft.value || !confirm('Clear your writing draft? This cannot be undone.')) return;
+        draft.value = '';
+        undoText = null;
+        undoButton.disabled = true;
+        updateStats();
+        showSuggestions(['Type a draft, then select “Check draft” for simple writing tips.']);
+        helperStatus.textContent = 'Draft cleared.';
+        draft.focus();
+      });
+
+      draft.addEventListener('input', () => {
+        if (undoText !== null) {
+          undoText = null;
+          undoButton.disabled = true;
+        }
+        updateStats();
+      });
+      updateStats();
+    })();
+  </script>
+</body>
+</html>
