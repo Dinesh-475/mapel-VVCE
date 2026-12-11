@@ -47,6 +47,7 @@
     <link href="https://fonts.googleapis.com/css2?family=OpenDyslexic:wght@400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../shared/sidebar.css">
     <script defer src="../shared/sidebar.js"></script>
+  <script defer src="/maple-analytics.js"></script>
 </head>
 <body class="dyslexia-layout">
   <aside class="dyslexia-sidebar" data-dyslexia-sidebar aria-label="DyslexiAide navigation"></aside>
@@ -129,6 +130,7 @@
 
         showSuggestions(tips.length ? tips : ['No repeated words or very long sentences found. Read it once more and check any spellcheck marks.']);
         helperStatus.textContent = 'Writing check complete.';
+        window.MapleAnalytics?.track('writing_check', { feature: 'writing', meta: { wordCount: text.split(/\s+/u).length, suggestionCount: tips.length } });
       });
 
       document.getElementById('spacingButton').addEventListener('click', () => {

@@ -61,3 +61,4 @@ CREATE TABLE IF NOT EXISTS core_screening_records (
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 CREATE INDEX IF NOT EXISTS idx_core_screening_records_user ON core_screening_records(user_id, created_at DESC);
+

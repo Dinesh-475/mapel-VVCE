@@ -8,6 +8,7 @@ const http = require('http');
 const config = require('../core/config');
 const { errorHandler } = require('../core/error-handler');
 const { getClientManifest, mountFeatureRoutes } = require('../registry');
+const { registerCoreRoutes } = require('../core/routes');
 
 const app = express();
 const server = http.createServer(app);
@@ -49,6 +50,8 @@ app.get('/status', (req, res) => {
     youtube: !!process.env.YOUTUBE_API_KEY,
   });
 });
+
+registerCoreRoutes(app);
 
 // Mount all enabled features from src/features/*/feature.config.js
 const enabledFeatures = mountFeatureRoutes(app, server);

@@ -41,6 +41,8 @@ document.addEventListener('DOMContentLoaded', () => {
         timerInterval: null,
         timeElapsed: 0,
         mistakes: { 'b_d': 0, 'p_q': 0 },
+        adaptive: window.AdaptiveDifficulty?.create?.() || null,
+        analyticsSession: null,
         isPlayingAudio: false
     };
 
@@ -147,6 +149,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // --- Flow Controls ---
     btnStart.addEventListener('click', () => {
+        state.analyticsSession = window.MapleAnalytics?.startSession('phonics');
         startScreen.classList.add('hidden');
         learningContainer.classList.remove('hidden');
         learningContainer.classList.add('flex');
@@ -298,7 +301,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function handleAnswer(selected, q, btnEl) {
-        if(selected === q.correct) {
+        const isCorrect = selected === q.correct;
+        if (state.analyticsSession) window.MapleAnalytics?.recordAnswer(state.analyticsSession, { responseTimeMs: state.timeElapsed * 1000, correct: isCorrect, domain: 'letter-sounds' });
+        if (state.adaptive) {
+            const change = window.AdaptiveDifficulty.update(state.adaptive, isCorrect);
+            if (change.direction === 'down' && q.confusionPair) showAdaptiveSupport(q.confusionPair);
+        }
+        if(isCorrect) {
             // Correct!
             stopTimer();
             btnEl.classList.remove('border-slate-100', 'dark:border-slate-600');
@@ -345,6 +354,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function finishLearning() {
         stopTimer();
+        if (state.analyticsSession) { window.MapleAnalytics?.endSession(state.analyticsSession); state.analyticsSession = null; }
         learningContainer.classList.add('hidden');
         learningContainer.classList.remove('flex');
         

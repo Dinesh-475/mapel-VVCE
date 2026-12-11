@@ -61,18 +61,21 @@
     <blockquote class="motivation-quote"><p>Every small step you take today, brings you closer to something big tomorrow. ✨</p></blockquote>
   `;
 
-  const savedName = readStorage("maple_userName", "Aarav");
-  const savedLevel = readStorage("maple_userLevel", savedName === "Aarav" ? "4" : "1");
-  const gender = readStorage("maple_userGender");
+  const savedName = "Guest Learner";
+  const savedLevel = "Learner";
   const seed = encodeURIComponent(savedName);
   const avatar = sidebar.querySelector("[data-sidebar-avatar]");
-  avatar.src = gender === "Male"
-    ? `https://api.dicebear.com/7.x/adventurer/svg?seed=${seed}`
-    : gender === "Female"
-      ? `https://api.dicebear.com/7.x/adventurer/svg?seed=${seed}123`
-      : `https://api.dicebear.com/7.x/avataaars/svg?seed=${seed}&backgroundColor=c0aede`;
+  avatar.src = `https://api.dicebear.com/7.x/avataaars/svg?seed=${seed}&backgroundColor=c0aede`;
   sidebar.querySelector("[data-sidebar-name]").textContent = savedName;
   sidebar.querySelector("[data-sidebar-level]").textContent = savedLevel;
+  fetch("/api/me", { credentials: "same-origin" }).then((response) => response.ok ? response.json() : null).then((data) => {
+    const user = data?.user;
+    if (!user) return;
+    const name = String(user.name || "Guest Learner").slice(0, 80);
+    sidebar.querySelector("[data-sidebar-name]").textContent = name;
+    sidebar.querySelector("[data-sidebar-level]").textContent = user.guest ? "Guest" : (user.role || "Learner");
+    avatar.src = `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(name)}&backgroundColor=c0aede`;
+  }).catch(() => {});
 
   const mobileNav = document.createElement("nav");
   mobileNav.className = "dyslexia-mobile-nav";

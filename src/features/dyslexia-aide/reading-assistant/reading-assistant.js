@@ -69,6 +69,7 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // --- State ---
     let currentText = "";
+    let analyticsSession = null;
     let isPlaying = false;
     let isPaused = false;
     let utterance = null;
@@ -374,11 +375,14 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         };
 
+        analyticsSession = analyticsSession || window.MapleAnalytics?.startSession('reading-assistant');
         utterance.onend = () => {
             isPlaying = false;
             isPaused = false;
             updatePlayPauseUI();
             clearHighlights();
+            window.MapleAnalytics?.track('reading_complete', { feature: 'reading-assistant', durationMs: Date.now() - (analyticsSession?.startedAt || Date.now()), meta: { wordsRead: totalWordsRead, wordCount: words.length } });
+            if (analyticsSession) { window.MapleAnalytics?.endSession(analyticsSession); analyticsSession = null; }
         };
 
         synth.speak(utterance);
@@ -389,6 +393,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function stopReading() {
         synth.cancel();
+        if (analyticsSession) { window.MapleAnalytics?.endSession(analyticsSession); analyticsSession = null; }
         isPlaying = false;
         isPaused = false;
         updatePlayPauseUI();

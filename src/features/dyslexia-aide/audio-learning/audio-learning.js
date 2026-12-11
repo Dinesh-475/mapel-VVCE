@@ -145,6 +145,8 @@
             resetSchoolWaves();
         }
 
+        const analyticsStartedAt = Date.now();
+        window.MapleAnalytics?.track('audio_start', { feature: 'audio', meta: { mode: 'narration' } });
         const u = new SpeechSynthesisUtterance(text);
         const voice = pickPleasantVoice();
         if (voice) u.voice = voice;
@@ -160,6 +162,7 @@
                 activeKey = null;
                 activeUtterance = null;
             }
+            window.MapleAnalytics?.track('audio_end', { feature: 'audio', durationMs: Date.now() - analyticsStartedAt, meta: { mode: 'narration' } });
             opts.onEnd && opts.onEnd();
         };
         u.onerror = () => {
@@ -167,6 +170,7 @@
                 activeKey = null;
                 activeUtterance = null;
             }
+            window.MapleAnalytics?.track('audio_end', { feature: 'audio', durationMs: Date.now() - analyticsStartedAt, meta: { mode: 'narration', endedWithError: true } });
             opts.onEnd && opts.onEnd();
         };
 

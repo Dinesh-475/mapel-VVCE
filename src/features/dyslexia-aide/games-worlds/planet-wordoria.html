@@ -206,6 +206,7 @@
         .score-chip .c-label { font-family: var(--font-game); font-size: 10px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 1px; }
         .score-chip .c-value { font-family: var(--font-game); font-size: 28px; font-weight: 800; color: var(--text-primary); }
     </style>
+  <script defer src="/maple-analytics.js"></script>
 </head>
 <body data-planet="wordoria">
     <canvas id="star-canvas"></canvas>
@@ -402,6 +403,7 @@
         const built = gameState.currentAnswer.map(a => a.syl).join('');
         const correct = gameState.currentWord.answer.join('');
         const isCorrect = built === correct;
+        window.MapleAnalytics?.recordOutcome(isCorrect, { domain: 'syllable-building' });
 
         const fb = document.getElementById('feedback-banner');
         fb.className = 'feedback-banner show ' + (isCorrect ? 'correct' : 'wrong');
@@ -415,6 +417,7 @@
             gameState.score += 20;
             gameState.wordsCompleted++;
             XP_SYSTEM.addXP(15);
+            window.MapleAnalytics?.track('game_score', { feature: 'games', correct: true, meta: { gameId: 'planet-wordoria', score: gameState.score, xpEarned: 15 } });
             updateUI();
             speakWord();
 

@@ -268,6 +268,7 @@
             .answer-option { font-size: 22px; padding: 16px; }
         }
     </style>
+  <script defer src="/maple-analytics.js"></script>
 </head>
 <body data-planet="numeron">
     <canvas id="star-canvas"></canvas>
@@ -481,6 +482,7 @@
 
         const correct = String(state.question.answer);
         const isCorrect = String(chosen) === correct;
+        window.MapleAnalytics?.recordOutcome(isCorrect, { domain: 'number-sense' });
 
         // Mark options
         document.querySelectorAll('.answer-option').forEach(opt => {
@@ -498,6 +500,7 @@
             state.score += 20 * state.combo;
             state.combo = Math.min(state.combo + 1, 15);
             XP_SYSTEM.addXP(10);
+            window.MapleAnalytics?.track('game_score', { feature: 'games', correct: true, meta: { gameId: 'planet-numeron', score: state.score, xpEarned: 10 } });
             JOONY.comboReact(state.combo);
             screenFlash('correct');
             spawnParticles(el.getBoundingClientRect().left + 60, el.getBoundingClientRect().top + 30, '#34D399');

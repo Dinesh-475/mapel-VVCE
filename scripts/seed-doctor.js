@@ -1,7 +1,7 @@
 'use strict';
 
 const { getDb } = require('../src/core/db-client');
-const { hashPassword } = require('../src/core/portal-auth');
+const { hashPassword, verifyPassword } = require('../src/core/portal-auth');
 
 async function main() {
   const email = String(process.env.DOCTOR_EMAIL || '').trim().toLowerCase();
@@ -21,12 +21,18 @@ async function main() {
       process.exitCode = 1;
       return;
     }
+    if (found.password_hash && !await verifyPassword(password, found.password_hash)) {
+      console.error('That email already has a different password; no changes made.');
+      process.exitCode = 1;
+      return;
+    }
     userId = found.id;
     if (!found.password_hash) db.prepare('UPDATE core_users SET name=?,password_hash=?,updated_at=? WHERE id=?').run(name, await hashPassword(password), new Date().toISOString(), userId);
   } else {
     userId = Number(db.prepare('INSERT INTO core_users(name,email,password_hash) VALUES(?,?,?)').run(name,email,await hashPassword(password)).lastInsertRowid);
   }
   db.prepare("INSERT OR IGNORE INTO core_user_roles(user_id,role) VALUES(?,'doctor')").run(userId);
+  db.prepare("UPDATE core_users SET role='doctor' WHERE id=?").run(userId);
   db.prepare('INSERT OR IGNORE INTO core_accessibility_profiles(user_id) VALUES(?)').run(userId);
   console.log(`Doctor account ready: ${email}`);
 }

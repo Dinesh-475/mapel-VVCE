@@ -152,6 +152,7 @@
             .card-back .card-word { font-size: 12px; }
         }
     </style>
+  <script defer src="/maple-analytics.js"></script>
 </head>
 <body data-planet="memorise">
     <canvas id="star-canvas"></canvas>
@@ -323,6 +324,7 @@
     function checkMatch() {
         const [a, b] = state.flipped;
         const match = a.dataset.pairId === b.dataset.pairId && a.dataset.variant !== b.dataset.variant;
+        window.MapleAnalytics?.recordOutcome(match, { domain: 'memory-matching' });
 
         if (match) {
             a.classList.add('matched');
@@ -332,6 +334,7 @@
             state.score += 50 * state.combo;
             state.combo = Math.min(state.combo + 1, 10);
             XP_SYSTEM.addXP(15);
+            window.MapleAnalytics?.track('game_score', { feature: 'games', correct: true, meta: { gameId: 'planet-memorise', score: state.score, xpEarned: 15 } });
             spawnParticles(
                 a.getBoundingClientRect().left + 40,
                 a.getBoundingClientRect().top + 40,

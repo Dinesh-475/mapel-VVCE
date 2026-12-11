@@ -149,6 +149,7 @@
 
         .speed-dot.active { background: #8B5CF6; box-shadow: 0 0 6px rgba(139,92,246,0.8); }
     </style>
+  <script defer src="/maple-analytics.js"></script>
 </head>
 <body data-planet="lexa">
     <canvas id="star-canvas"></canvas>
@@ -389,6 +390,7 @@
             if (Math.sqrt(dx*dx + dy*dy) < l.size / 2) {
                 l.clicked = true;
 
+                window.MapleAnalytics?.recordOutcome(l.isCorrect, { domain: 'visual-letter-recognition' });
                 if (l.isCorrect) {
                     hit = true;
                     const pts = 10 * state.combo;
@@ -469,6 +471,7 @@
         state.gameOver = true;
 
         XP_SYSTEM.saveHighScore('lexa', state.score);
+        window.MapleAnalytics?.track('game_score', { feature: 'games', correct: state.score >= 100, meta: { gameId: 'planet-lexa', score: state.score, xpEarned: 0 } });
 
         const modal = document.getElementById('game-over-modal');
         document.getElementById('final-score').textContent = state.score;

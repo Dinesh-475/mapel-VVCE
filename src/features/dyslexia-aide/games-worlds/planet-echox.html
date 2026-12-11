@@ -224,6 +224,7 @@
             .echox-container { padding: 20px; }
         }
     </style>
+  <script defer src="/maple-analytics.js"></script>
 </head>
 <body data-planet="echox">
     <canvas id="star-canvas"></canvas>
@@ -402,6 +403,7 @@
     }
 
     function showResult(score) {
+        window.MapleAnalytics?.recordOutcome(score >= 85, { domain: 'speech-reading' });
         const section = document.getElementById('score-section');
         const ring = document.getElementById('score-ring');
         const number = document.getElementById('score-number');
@@ -432,6 +434,7 @@
             JOONY.react('wrong');
         }
 
+        if (score >= 85) window.MapleAnalytics?.track('game_score', { feature: 'games', correct: true, meta: { gameId: 'planet-echox', score: state.score, xpEarned: 20 } });
         updateUI();
     }
 
