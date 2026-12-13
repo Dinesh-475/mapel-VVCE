@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Progress &amp; Insights · DyslexiAide</title>
+  <link rel="icon" href="/progress-dashboard/favicon.ico" type="image/x-icon">
+  <link rel="stylesheet" href="/@shared/styles/style.css">
+  <link rel="stylesheet" href="/progress-dashboard/progress.css">
+  <link rel="stylesheet" href="/@features/dyslexia-aide/shared/sidebar.css">
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <script defer src="/@features/dyslexia-aide/shared/sidebar.js"></script>
+  <script defer src="/progress-dashboard/live-hydrate.js"></script>
+  <style>[hidden]{display:none !important;}</style>
+</head>
+<body class="app-layout progress-dashboard-layout">
+  <aside class="sidebar-container" data-dyslexia-sidebar aria-label="DyslexiAide navigation"></aside>
+
+  <main class="main-content pg-main">
+    <header class="pg-topbar">
+      <div class="pg-search">
+        <i class="ph ph-magnifying-glass"></i>
+        <input id="searchInput" type="text" placeholder="Search your progress...">
+      </div>
+      <div class="pg-actions">
+        <a href="/home" class="pg-pill-btn">← Back to Maple</a>
+        <label id="studentPickerWrap" hidden class="pg-learner-wrap">
+          <span>Learner</span>
+          <select id="studentPicker" class="pg-learner-select"></select>
+        </label>
+        <button id="demoAccountBtn" type="button" class="pg-pill-btn" style="background:#f0fdf4;color:#166534;border-color:#bbf7d0;">
+          <i class="ph ph-user-circle"></i> Demo: Bob
+        </button>
+        <button id="dyslexia-toggle" type="button" class="pg-pill-btn lavender">
+          <i class="ph ph-text-aa"></i> Dyslexia Mode
+        </button>
+        <button id="refreshNowBtn" type="button" class="pg-pill-btn icon-only" title="Refresh live data" aria-label="Refresh live data">
+          <i class="ph ph-bell"></i>
+        </button>
+      </div>
+    </header>
+
+    <div style="margin-bottom:1.5rem;">
+      <h1 style="margin:0 0 0.25rem;font-size:2rem;font-weight:900;color:#1e293b;">Progress &amp; Insights</h1>
+      <p id="greetingLine" style="margin:0;color:#64748b;font-weight:500;">Loading your live progress…</p>
+    </div>
+
+    <div class="pg-period-bar">
+      <div class="pg-tabs" role="tablist" aria-label="Time period">
+        <button type="button" data-period="1" class="pg-tab active">Daily</button>
+        <button type="button" data-period="7" class="pg-tab">Weekly</button>
+        <button type="button" data-period="30" class="pg-tab">Monthly</button>
+      </div>
+      <button id="downloadReportBtn" type="button" class="pg-pill-btn" style="color:#7c3aed;border-color:#ddd6fe;">
+        <i class="ph ph-download-simple"></i> Download Report
+      </button>
+    </div>
+
+    <!-- 4 KPI Cards -->
+    <section class="pg-kpi-grid" aria-label="Summary measures">
+      <article class="pg-kpi">
+        <div>
+          <p class="pg-kpi-label">Learning Hours</p>
+          <h4 id="kpiTime" class="pg-kpi-val">0.0h</h4>
+          <span id="kpiTimeDelta" class="pg-kpi-delta">Live</span>
+        </div>
+        <div class="pg-kpi-icon" style="background:#f3e8ff;color:#9333ea;"><i class="ph ph-timer"></i></div>
+      </article>
+      <article class="pg-kpi">
+        <div>
+          <p class="pg-kpi-label">Focus Score</p>
+          <h4 id="kpiAccuracy" class="pg-kpi-val">—</h4>
+          <span id="kpiAccuracyDelta" class="pg-kpi-delta">Accuracy</span>
+        </div>
+        <div class="pg-kpi-icon" style="background:#dbeafe;color:#2563eb;"><i class="ph ph-target"></i></div>
+      </article>
+      <article class="pg-kpi">
+        <div>
+          <p class="pg-kpi-label">Lessons Completed</p>
+          <h4 id="kpiEvents" class="pg-kpi-val">0</h4>
+          <span id="kpiEventsDelta" class="pg-kpi-delta">Activities</span>
+        </div>
+        <div class="pg-kpi-icon" style="background:#dcfce7;color:#16a34a;"><i class="ph ph-check-circle"></i></div>
+      </article>
+      <article class="pg-kpi">
+        <div>
+          <p class="pg-kpi-label">Learning Streak</p>
+          <h4 id="kpiDays" class="pg-kpi-val">0 Days</h4>
+          <span id="kpiDaysDelta" class="pg-kpi-delta">Active</span>
+        </div>
+        <div class="pg-kpi-icon" style="background:#ffedd5;color:#ea580c;"><i class="ph ph-trend-up"></i></div>
+      </article>
+    </section>
+
+    <div class="pg-layout-cols">
+      <div class="pg-col">
+        <!-- Learning Activity Smooth Area Chart -->
+        <section class="pg-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:1rem;">
+            <div>
+              <h2 style="margin:0;font-size:1.25rem;font-weight:800;">Learning Activity</h2>
+              <p style="margin:0.15rem 0 0;font-size:0.88rem;color:#64748b;">Visualizing your focus patterns</p>
+            </div>
+            <div style="display:flex;gap:1rem;font-size:0.72rem;font-weight:800;color:#94a3b8;">
+              <span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#7c3aed;margin-right:4px;"></span>TIME SPENT</span>
+              <span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#60a5fa;margin-right:4px;"></span>FOCUS %</span>
+            </div>
+          </div>
+          <svg id="trendSvg" viewBox="0 0 700 220" style="width:100%;height:auto;display:block;" role="img" aria-label="Learning activity chart"></svg>
+        </section>
+
+        <!-- Weekly Growth Report -->
+        <section class="pg-card growth">
+          <div style="display:flex;align-items:center;gap:0.9rem;margin-bottom:1rem;">
+            <div style="width:46px;height:46px;border-radius:16px;background:#7c3aed;color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.3rem;">
+              <i class="ph ph-sparkle"></i>
+            </div>
+            <div>
+              <h2 style="margin:0;font-size:1.2rem;font-weight:800;">Weekly Growth Report</h2>
+              <p style="margin:0;font-size:0.85rem;color:#7c3aed;font-weight:700;">Powered by Joony AI &amp; Live Screening</p>
+            </div>
+          </div>
+          <div style="background:rgba(255,255,255,0.75);padding:1.15rem;border-radius:18px;border:1px solid #fff;">
+            <p id="growthQuote" style="margin:0;color:#334155;font-style:italic;font-weight:500;">Loading your personalized growth summary…</p>
+          </div>
+          <div id="growthDots" style="display:grid;grid-template-columns:repeat(4,1fr);gap:0.75rem;margin-top:1.25rem;text-align:center;"></div>
+        </section>
+
+        <!-- Feature Performance -->
+        <section>
+          <h2 style="margin:0 0 1rem;font-size:1.25rem;font-weight:800;display:flex;align-items:center;gap:0.45rem;">
+            <i class="ph-fill ph-check-circle" style="color:#7c3aed;"></i> Feature Performance &amp; Colourful Progress Graph
+          </h2>
+          <div class="pg-card" style="margin-bottom:1rem;">
+            <svg id="featureBarSvg" viewBox="0 0 700 200" style="width:100%;height:auto;display:block;" role="img" aria-label="Colourful feature progress chart"></svg>
+          </div>
+          <div id="featurePerfGrid" class="pg-perf-grid"></div>
+        </section>
+
+        <!-- Medical / Clinical Skill Benchmark & Flaws Analysis -->
+        <section class="pg-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.85rem;">
+            <div>
+              <h2 style="margin:0;font-size:1.25rem;font-weight:800;">Clinical Skill Benchmark &amp; Flaws Analysis</h2>
+              <p style="margin:0.15rem 0 0;font-size:0.86rem;color:#64748b;">Z-score comparison vs. age-band benchmark (green/blue = strength, coral/amber = flaw/support needed)</p>
+            </div>
+            <a href="/screen/result" class="pg-pill-btn lavender">Full Screening Report</a>
+          </div>
+          <svg id="clinicalSkillSvg" viewBox="0 0 700 230" style="width:100%;height:auto;display:block;margin-bottom:1rem;" role="img" aria-label="Clinical skill z-score chart"></svg>
+          <div id="flawsBox" style="background:#fff7ed;border:1px solid #fed7aa;border-radius:18px;padding:1rem;">
+            <h3 style="margin:0 0 0.5rem;font-size:1rem;color:#9a3412;">Detected Flaws &amp; Specific Focus Areas</h3>
+            <div id="flawsList" style="font-size:0.9rem;color:#431407;">Loading…</div>
+          </div>
+        </section>
+      </div>
+
+      <div class="pg-col">
+        <!-- Learning Style Rainbow Arc -->
+        <section class="pg-card">
+          <h2 style="margin:0 0 0.35rem;font-size:1.2rem;font-weight:800;">Time Spent Hexagon</h2>
+          <p style="margin:0 0 0.75rem;font-size:0.82rem;color:#64748b;">Real-time minutes spent across features</p>
+          <svg id="hexSvg" viewBox="0 0 280 250" style="width:100%;max-width:270px;margin:0 auto 1rem;display:block;" role="img" aria-label="Hexagonal time spent chart"></svg>
+          <h3 style="margin:0 0 0.6rem;font-size:1rem;font-weight:800;">Learning Style</h3>
+          <svg id="rainbowSvg" viewBox="0 0 260 150" style="width:100%;max-width:240px;margin:0 auto;display:block;" role="img" aria-label="Learning style rainbow chart"></svg>
+          <div id="styleList" style="display:grid;gap:0.6rem;margin-top:1rem;"></div>
+        </section>
+
+        <!-- Focus Analytics Dark Card -->
+        <section class="pg-card dark">
+          <h2 style="margin:0 0 1rem;font-size:1.2rem;font-weight:800;color:#fff;display:flex;align-items:center;gap:0.5rem;">
+            <i class="ph ph-target" style="color:#a78bfa;"></i> Focus Analytics
+          </h2>
+          <div class="pg-dark-row">
+            <span style="color:#94a3b8;font-weight:700;font-size:0.88rem;">Peak Focus</span>
+            <strong id="focusPeak" style="color:#fff;">—</strong>
+          </div>
+          <div class="pg-dark-row">
+            <span style="color:#94a3b8;font-weight:700;font-size:0.88rem;">Average Span</span>
+            <strong id="focusMedianRt" style="color:#fff;">—</strong>
+          </div>
+          <div class="pg-dark-row">
+            <span style="color:#94a3b8;font-weight:700;font-size:0.88rem;">Open Tasks</span>
+            <strong id="focusOpenTasks" style="color:#fff;">0</strong>
+          </div>
+          <div class="pg-dark-row" style="margin-bottom:0;">
+            <span style="color:#94a3b8;font-weight:700;font-size:0.88rem;">Fatigue Risk</span>
+            <strong id="focusFatigue" style="color:#fff;">Low</strong>
+          </div>
+          <div style="margin-top:1.1rem;padding-top:1rem;border-top:1px solid rgba(255,255,255,0.12);">
+            <p style="margin:0;font-size:0.75rem;color:#94a3b8;font-weight:700;">AI RECOMMENDATION:</p>
+            <p id="aiRecText" style="margin:0.25rem 0 0;font-size:0.85rem;color:#ddd6fe;font-weight:700;">"Calm Mode during Reading Assistant sessions stabilizes reading focus."</p>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Maple AI is an adaptive study partner built for every kind of learner."
+    />
+    <title>Maple AI — Learning that adapts to you</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link rel="stylesheet" href="/@app/landing/landing.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <button
+      class="pause-control"
+      id="pauseMotion"
+      type="button"
+      aria-pressed="false"
+    >
+      Pause animations
+    </button>
+
+    <a class="brand brand-corner" href="/home" aria-label="Maple AI home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="34" height="34" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="mapleLogoGrad" x1="2" y1="2" x2="34" y2="34" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#7c3aed" />
+              <stop offset="100%" stop-color="#a855f7" />
+            </linearGradient>
+          </defs>
+          <rect width="36" height="36" rx="18" fill="url(#mapleLogoGrad)" />
+          <path d="M18 26.8C18 26.8 8.2 20.5 8.2 14.1C8.2 10.9 10.7 8.4 13.8 8.4C15.7 8.4 17.2 9.4 18 10.8C18.8 9.4 20.3 8.4 22.2 8.4C25.3 8.4 27.8 10.9 27.8 14.1C27.8 20.5 18 26.8 18 26.8Z" fill="rgba(255,255,255,0.22)" stroke="#ffffff" stroke-width="1.6" stroke-linejoin="round" />
+          <path d="M11.2 16.3H14.2L15.6 13.4L17.4 19.2L19.2 14.7L20.6 16.9H24.8" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          <circle cx="27.2" cy="9.2" r="2" fill="#fde68a" />
+        </svg>
+      </span>
+      <span class="brand-wordmark">MAPLE</span>
+      <span class="brand-ai-tag">AI</span>
+    </a>
+
+    <header class="site-header" id="siteHeader">
+      <nav class="nav-shell" aria-label="Main navigation">
+        <div class="nav-actions" role="group" aria-label="Quick actions and modes">
+          <a class="nav-pill-btn" href="/login">
+            <i class="ph ph-sign-in" aria-hidden="true"></i> Sign In
+          </a>
+          <a class="nav-pill-btn" href="/home">
+            <i class="ph ph-text-aa" aria-hidden="true"></i> Dyslexia Mode
+          </a>
+          <a class="nav-pill-btn" href="/neuro">
+            <i class="ph ph-hand-waving" aria-hidden="true"></i> SignBridge
+          </a>
+        </div>
+      </nav>
+    </header>
+
+    <main id="main-content">
+      <section class="hero" id="top" aria-labelledby="hero-heading">
+        <div class="hero-split">
+          <div class="hero-copy">
+            <p class="eyebrow">
+              <span class="gem-dot" style="color:#7c3aed;">♥</span> Accessible Healthcare &amp; Learning
+            </p>
+            <h1 id="hero-heading">Healthcare made clearer.<br>Communication made accessible.</h1>
+            <p class="micro-proof">
+              <span style="color:#7c3aed;">●</span> Designed for clarity. Built for accessible care &amp; learning.
+            </p>
+          </div>
+          <div class="hero-visual" aria-label="Accessible pillars: Dyslexia, Deaf & Mute, Blind & Vision, and Doctors">
+            <div class="hv-ring hv-ring-outer"></div>
+            <div class="hv-ring hv-ring-inner"></div>
+            <div class="hv-core">
+              <span>Maple</span>
+              <b>Care &amp; Learn</b>
+            </div>
+            <a class="hv-node hv-n1" href="/home" style="text-decoration:none;">
+              <span class="hv-badge" style="background:#f3e8ff;color:#7c3aed;"><i class="ph ph-book-open-text" aria-hidden="true"></i></span>
+              <span><b>Dyslexia</b><small>Reading &amp; Screening</small></span>
+            </a>
+            <a class="hv-node hv-n2" href="/neuro" style="text-decoration:none;">
+              <span class="hv-badge" style="background:#eef2ff;color:#4f46e5;"><i class="ph ph-hand-waving" aria-hidden="true"></i></span>
+              <span><b>Deaf &amp; Mute</b><small>SignBridge</small></span>
+            </a>
+            <a class="hv-node hv-n3" href="/audio" style="text-decoration:none;">
+              <span class="hv-badge" style="background:#ecfeff;color:#0891b2;"><i class="ph ph-headphones" aria-hidden="true"></i></span>
+              <span><b>Blind &amp; Vision</b><small>Audio &amp; Voice</small></span>
+            </a>
+            <a class="hv-node hv-n4" href="/guardian" style="text-decoration:none;">
+              <span class="hv-badge" style="background:#f3e8ff;color:#7c3aed;"><i class="ph ph-stethoscope" aria-hidden="true"></i></span>
+              <span><b>Care Portals</b><small>Guardian &amp; Support</small></span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Clean 2-Card Section (No photos) + How It Helps + What You Can Do -->
+        <div class="maple-cards-band">
+          <div class="maple-two-cards">
+            <article class="maple-mode-card">
+              <div>
+                <h3>DYSLEXIA MODE</h3>
+                <p>Understand prescriptions, medical documents and healthcare instructions through simplified, accessible information.</p>
+              </div>
+              <a class="maple-card-link" href="/home">
+                <span>Explore Dyslexia Mode</span>
+                <span aria-hidden="true">→</span>
+              </a>
+            </article>
+            <article class="maple-mode-card">
+              <div>
+                <h3>SIGN-BRIDGE</h3>
+                <p>Bridge communication gaps between patients and healthcare professionals through sign language recognition and accessible communication.</p>
+              </div>
+              <a class="maple-card-link" href="/neuro">
+                <span>Explore SignBridge</span>
+                <span aria-hidden="true">→</span>
+              </a>
+            </article>
+          </div>
+
+          <p class="maple-sub-label">WHAT YOU CAN DO</p>
+          <div class="maple-can-do-grid">
+            <div class="maple-can-do-pill"><i class="ph ph-rx"></i> Simplify medical prescriptions.</div>
+            <div class="maple-can-do-pill"><i class="ph ph-speaker-high"></i> Listen to medicine instructions.</div>
+            <div class="maple-can-do-pill"><i class="ph ph-hand-palm"></i> Convert signs into readable text.</div>
+            <div class="maple-can-do-pill"><i class="ph ph-note-pencil"></i> Create structured clinical notes.</div>
+          </div>
+
+          <p style="margin:0;font-size:0.84rem;color:var(--muted);">
+            ⓘ MAPLE does not diagnose and does not replace your doctor or pharmacist.
+          </p>
+        </div>
+        <a
+          class="scroll-cue"
+          href="#showcase"
+          aria-label="Scroll to explore Maple"
+          >Scroll to explore <span></span
+        ></a>
+      </section>
+
+      <section
+        class="showcase-section"
+        id="showcase"
+        aria-labelledby="showcase-heading"
+      >
+        <div class="showcase-sticky">
+          <div class="showcase-intro">
+            <p class="eyebrow">One calm workspace</p>
+            <h2 id="showcase-heading">
+              Everything you need,<br />right when you need it.
+            </h2>
+          </div>
+          <div class="app-stage" id="appStage">
+            <div class="show-browser-chrome">
+              <span></span><span></span><span></span>
+              <div>maple.ai/dashboard</div>
+              <b>⌘</b>
+            </div>
+            <div class="show-dashboard" id="demoDashboard">
+              <aside class="demo-sidebar">
+                <div class="demo-logo"><span>✦</span> Maple <b>AI</b></div>
+                <nav aria-label="Dashboard preview navigation">
+                  <a class="demo-nav active" href="/home"
+                    ><i>▦</i> Dashboard</a
+                  ><a class="demo-nav" href="/screen"
+                    ><i>▤</i> Screening</a
+                  ><a class="demo-nav" href="/read"
+                    ><i>◒</i> Reading</a
+                  >
+                  <p>BEHAVIORAL AI</p>
+                  <a class="demo-nav" href="/phonics"><i>ϟ</i> Phonics</a
+                  ><a class="demo-nav" href="/games"
+                    ><i>◌</i> Learning Games</a
+                  ><a class="demo-nav" href="/audio"><i>◎</i> Audio</a
+                  ><a class="demo-nav" href="/progress"
+                    ><i>◫</i> Progress</a
+                  ><a class="demo-nav" href="/screen/result"
+                    ><i>◉</i> Results</a
+                  >
+                  <p>PORTALS</p>
+                  <a class="demo-nav" href="/tasks"
+                    ><i>◐</i> My Tasks</a
+                  >
+                </nav>
+                <div class="guest-card">
+                  <strong>Guest Learner</strong
+                  ><span>Sign in to track progress</span
+                  ><a href="/login">Log In</a>
+                </div>
+                <a class="demo-settings" href="/settings">⚙ Settings</a>
+              </aside>
+              <article class="demo-main">
+                <div class="demo-header">
+                  <button type="button" aria-label="Preview dark mode">☾</button
+                  ><button
+                    type="button"
+                    class="demo-dyslexia"
+                    id="demoDyslexia"
+                    aria-pressed="false"
+                  >
+                    Aa&nbsp; Dyslexia Mode
+                  </button>
+                </div>
+                <div class="study-demo">
+                  <h3>How would you like to learn today?</h3>
+                  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0 14px;">
+                    <a href="/read" style="text-decoration:none;background:#f0fdfa;border:1px solid rgba(15,118,110,0.16);border-radius:16px;padding:10px;text-align:center;color:inherit;">
+                      <img src="/@shared/assets/boy_reading.png" alt="Reading Assistant" style="width:64px;height:64px;object-fit:cover;border-radius:50%;display:block;margin:0 auto 6px;">
+                      <b style="font-size:12px;display:block;">Reading Assistant</b>
+                    </a>
+                    <a href="/screen" style="text-decoration:none;background:#eef2ff;border:1px solid rgba(79,70,229,0.16);border-radius:16px;padding:10px;text-align:center;color:inherit;">
+                      <img src="/@shared/assets/boy_studying.png" alt="Dyslexia Screening" style="width:64px;height:64px;object-fit:cover;border-radius:50%;display:block;margin:0 auto 6px;">
+                      <b style="font-size:12px;display:block;">Dyslexia Screening</b>
+                    </a>
+                    <a href="/audio" style="text-decoration:none;background:#f0f9ff;border:1px solid rgba(2,132,199,0.16);border-radius:16px;padding:10px;text-align:center;color:inherit;">
+                      <img src="/@shared/assets/boy_listening.png" alt="Audio &amp; Phonics" style="width:64px;height:64px;object-fit:cover;border-radius:50%;display:block;margin:0 auto 6px;">
+                      <b style="font-size:12px;display:block;">Audio &amp; Phonics</b>
+                    </a>
+                  </div>
+                  <div class="demo-cards">
+                    <a href="/read" class="study-card science" style="text-decoration:none;color:inherit;">
+                      <i>📖</i
+                      ><span
+                        ><b>Reading Assistant</b
+                        ><small>OpenDyslexic font, spacing &amp; ruler</small></span
+                      >
+                    </a>
+                    <a href="/screen" class="study-card math" style="text-decoration:none;color:inherit;">
+                      <i>✨</i
+                      ><span
+                        ><b>Dyslexia Screening</b
+                        ><small>4-question clinical games &amp; report</small></span
+                      >
+                    </a>
+                    <a href="/progress" class="study-card planner" style="text-decoration:none;color:inherit;">
+                      <i>📊</i
+                      ><span
+                        ><b>Progress &amp; Insights</b
+                        ><small>Hexagonal &amp; clinical skill charts</small></span
+                      >
+                    </a>
+                    <a href="/guardian" class="study-card access" style="text-decoration:none;color:inherit;">
+                      <i>🩺</i
+                      ><span
+                        ><b>Care Portals</b
+                        ><small>Guardian &amp; support review tools</small></span
+                      >
+                    </a>
+                  </div>
+                  <div class="demo-chat">
+                    <button type="button" aria-label="Add attachment">＋</button
+                    ><button type="button" aria-label="Use camera">⌾</button
+                    ><span
+                      >Ask Maple to simplify any medical or study text...</span
+                    ><button
+                      class="send-demo"
+                      type="button"
+                      aria-label="Send message"
+                    >
+                      ↑
+                    </button>
+                  </div>
+                  <p class="demo-powered">
+                    ♥ Accessible Healthcare &amp; Learning&nbsp; • &nbsp;<a href="/home" style="color:inherit;font-weight:700;text-decoration:none;">Open App →</a>
+                  </p>
+                </div>
+                <button
+                  class="floating-edit"
+                  type="button"
+                  aria-label="Edit dashboard"
+                >
+                  ✎
+                </button>
+              </article>
+            </div>
+            <div class="callout callout-mode">
+              <span>Dyslexia Mode in one click</span><i></i>
+            </div>
+            <div class="callout callout-behavior">
+              <span>Clinical screening &amp;<br />live progress charts</span><i></i>
+            </div>
+            <div class="callout callout-career">
+              <span>Built-in reading ruler<br />&amp; audio support</span><i></i>
+            </div>
+          </div>
+          <div class="showcase-progress" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span
+            ><span></span>
+          </div>
+        </div>
+      </section>
+
+      <section
+        class="accessibility section-pad"
+        id="accessibility"
+        aria-labelledby="accessibility-heading"
+      >
+        <div class="access-copy">
+          <p class="eyebrow">Accessibility, built in</p>
+          <h2 id="accessibility-heading">Make space<br />for understanding.</h2>
+          <p>
+            Less visual stress. More room to think. Dyslexia Mode adjusts
+            spacing, contrast, and reading rhythm with one click.
+          </p>
+          <button class="text-action" id="compareToggle" type="button">
+            See the difference <span>↓</span>
+          </button>
+        </div>
+        <div class="comparison" id="comparison">
+          <div class="compare-before">
+            <span>Standard View (Dense)</span>
+            <p>
+              Photosynthesis is the process used by plants, algae and certain
+              bacteria to convert light energy into chemical energy. During the
+              process, carbon dioxide and water are transformed into glucose and
+              oxygen.
+            </p>
+          </div>
+          <div class="compare-after" id="compareAfter">
+            <span>With Dyslexia Mode</span>
+            <p>
+              Photosynthesis is how plants use light to make energy. They take
+              in carbon dioxide and water, then create glucose and oxygen.
+            </p>
+          </div>
+          <input
+            id="compareRange"
+            type="range"
+            min="0"
+            max="100"
+            value="54"
+            aria-label="Compare standard text and Dyslexia Mode"
+          />
+          <div class="compare-handle" aria-hidden="true">↔</div>
+        </div>
+      </section>
+
+      <section
+        class="dyslexia-lens-section section-pad reveal"
+        id="dyslexia-lens"
+        aria-labelledby="dyslexia-lens-heading"
+      >
+        <div class="section-heading centered">
+          <p class="eyebrow">Understanding Dyslexia</p>
+          <h2 id="dyslexia-lens-heading">Why text clarity changes everything.</h2>
+          <p class="section-lead">
+            Dyslexia is not a problem with intelligence — it is a different way the brain processes written language. Experience how crowded medical instructions can feel, and how MAPLE AI brings calm, readable clarity.
+          </p>
+        </div>
+        <div class="lens-shell">
+          <div class="lens-toolbar">
+            <span class="lens-status" id="lensStatus">Showing: <b>MAPLE Clarity Mode</b></span>
+            <button
+              type="button"
+              class="lens-toggle-btn"
+              id="dyslexiaLensToggle"
+              aria-pressed="false"
+            >
+              <i class="ph ph-eye" aria-hidden="true"></i>
+              <span>Simulate Dyslexia View</span>
+            </button>
+          </div>
+          <div class="lens-grid">
+            <article class="lens-card lens-card-raw" id="lensSampleCard">
+              <span class="lens-badge lens-badge-warn">Typical Prescription Text</span>
+              <p class="lens-sample-text" id="lensSampleText">
+                Take Amoxicillin 500mg orally three times daily for seven consecutive days post meals. Do not discontinue therapy prematurely even if symptoms subside.
+              </p>
+              <ul class="lens-points">
+                <li><i class="ph ph-warning-circle" aria-hidden="true"></i> Letters can appear crowded or shift slightly</li>
+                <li><i class="ph ph-warning-circle" aria-hidden="true"></i> Dense phrasing increases reading fatigue</li>
+              </ul>
+            </article>
+            <article class="lens-card lens-card-clear">
+              <span class="lens-badge lens-badge-good">With MAPLE AI Dyslexia Mode</span>
+              <div class="lens-clear-steps">
+                <p><strong>Medicine:</strong> Amoxicillin (500 mg)</p>
+                <p><strong>How often:</strong> 3 times a day, <em>after food</em></p>
+                <p><strong>For how long:</strong> All 7 days — finish the course</p>
+              </div>
+              <ul class="lens-points lens-points-good">
+                <li><i class="ph ph-check-circle" aria-hidden="true"></i> Generous letter &amp; line spacing for focus</li>
+                <li><i class="ph ph-check-circle" aria-hidden="true"></i> Plain language with one-click read-aloud</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section
+        class="comm-bridge-section section-pad reveal"
+        id="communication-bridge"
+        aria-labelledby="comm-bridge-heading"
+      >
+        <div class="section-heading centered">
+          <p class="eyebrow">Communication Barriers &amp; SignBridge</p>
+          <h2 id="comm-bridge-heading">Two-way care without barriers.</h2>
+          <p class="section-lead">
+            For Deaf, hard-of-hearing, and speech-impaired patients, every clinical conversation should feel effortless. Tap a sign phrase below to preview how SignBridge bridges patient and doctor in real time.
+          </p>
+        </div>
+        <div class="bridge-stage">
+          <article class="bridge-panel">
+            <span class="bridge-role"><i class="ph ph-hand-waving" aria-hidden="true"></i> Patient · Sign &amp; Gesture</span>
+            <h3>Express naturally</h3>
+            <p>Quick sign phrases convert instantly into clear text and spoken audio for your doctor.</p>
+            <div class="bridge-phrases" role="group" aria-label="Sample sign phrases">
+              <button type="button" class="bridge-phrase-btn active" data-text="I have a mild headache since morning." data-reply="Got it — we will check your temperature and hydration first.">Headache</button>
+              <button type="button" class="bridge-phrase-btn" data-text="Please explain when to take this tablet." data-reply="Take 1 tablet after breakfast and 1 after dinner with water.">Medicine timing</button>
+              <button type="button" class="bridge-phrase-btn" data-text="Could you speak a little slower, please?" data-reply="Of course — I will keep live captions and visual notes on.">Speak slower</button>
+              <button type="button" class="bridge-phrase-btn" data-text="I feel much better after resting." data-reply="Great news. Continue rest and follow up in 3 days if needed.">Feeling better</button>
+            </div>
+          </article>
+          <div class="bridge-connector" aria-hidden="true">
+            <span class="bridge-pulse"></span>
+            <i class="ph ph-arrows-left-right"></i>
+          </div>
+          <article class="bridge-panel bridge-panel-ai">
+            <span class="bridge-role bridge-role-ai"><i class="ph ph-sparkle" aria-hidden="true"></i> MAPLE AI · Live Bridge</span>
+            <div class="bridge-bubble bridge-bubble-patient">
+              <small>Converted Text &amp; Voice</small>
+              <p id="bridgePatientText">“I have a mild headache since morning.”</p>
+            </div>
+            <div class="bridge-bubble bridge-bubble-doctor">
+              <small>Simplified Visual Care Note</small>
+              <p id="bridgeDoctorReply">Got it — we will check your temperature and hydration first.</p>
+            </div>
+          </article>
+        </div>
+        <div class="bridge-cta-row">
+          <a class="nav-pill-btn" href="/neuro"><i class="ph ph-hand-waving" aria-hidden="true"></i> Open SignBridge / NeuroLens</a>
+          <a class="nav-pill-btn" href="/home"><i class="ph ph-text-aa" aria-hidden="true"></i> Open DyslexiAide</a>
+        </div>
+      </section>
+
+      <section
+        class="how-it-works section-pad"
+        id="how-it-works"
+        aria-labelledby="how-heading"
+      >
+        <div class="section-heading centered">
+          <p class="eyebrow">A gentler study loop</p>
+          <h2 id="how-heading">Your next step is always clear.</h2>
+        </div>
+        <div class="steps">
+          <div class="step-line"><i></i></div>
+          <article class="step reveal">
+            <span>01</span><i>✦</i>
+            <h3>Ask</h3>
+            <p>Bring a question, note, image, or goal.</p>
+          </article>
+          <article class="step reveal">
+            <span>02</span><i>◌</i>
+            <h3>Learn your way</h3>
+            <p>Choose visual, simpler, or more structured support.</p>
+          </article>
+          <article class="step reveal">
+            <span>03</span><i>↗</i>
+            <h3>Track growth</h3>
+            <p>See patterns and build momentum over time.</p>
+          </article>
+        </div>
+      </section>
+
+    </main>
+    <footer>
+      <a class="brand" href="#top"
+        ><span class="brand-mark">♥</span><span>MAPLE <b>AI</b></span></a
+      >
+      <div>
+        <a href="#accessibility">Accessibility</a
+        ><a href="/screen">Dyslexia Check</a
+        ><a href="/progress">Progress</a
+        ><a href="/home">DyslexiAide</a>
+      </div>
+      <p>Accessible Healthcare &amp; Learning</p>
+    </footer>
+    <script src="/@app/landing/landing.js"></script>
+    <script>
+      (function () {
+        const btn = document.getElementById('landingDarkToggle');
+        const apply = (dark) => {
+          document.body.classList.toggle('landing-dark', dark);
+          if (btn) {
+            btn.setAttribute('aria-pressed', String(dark));
+            btn.innerHTML = dark ? '<i class="ph ph-sun" aria-hidden="true"></i>' : '<i class="ph ph-moon" aria-hidden="true"></i>';
+          }
+        };
+        try { apply(localStorage.getItem('maple_landing_dark') === 'true'); } catch (_) {}
+        if (btn) {
+          btn.addEventListener('click', () => {
+            const next = !document.body.classList.contains('landing-dark');
+            apply(next);
+            try { localStorage.setItem('maple_landing_dark', String(next)); } catch (_) {}
+          });
+        }
+      })();
+    </script>
+  </body>
+</html>
