@@ -102,6 +102,8 @@ Open [http://localhost:3005](http://localhost:3005).
 
 ## Clean Modular Structure (Merge-Ready)
 
+For the full directory map and quick file extraction guide, see [docs/PROJECT_STRUCTURE.md](docs/PROJECT_STRUCTURE.md).
+
 Each feature in `src/features/` is self-contained (own `feature.config.js`, `pages/`, `api/`, `db/migrations/`, and `README.md`) with **zero cross-feature imports**:
 
 ```text
