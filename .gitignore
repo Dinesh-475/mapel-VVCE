@@ -1,0 +1,11 @@
+node_modules/
+.DS_Store
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+certificates/
+data/*.db-shm
+data/*.db-wal
+mapel care/
